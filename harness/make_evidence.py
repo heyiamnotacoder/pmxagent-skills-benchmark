@@ -23,7 +23,7 @@ RES = os.path.join(ROOT, "results")
 EV = os.path.join(RES, "evidence")
 OUTDIR = os.path.expanduser("~/pmxbench_evidence")
 # Besides results/raw/ and logs/: every file directly under results/ (ledger, exclusions, scores, summaries, stats,
-# audits, checks, reports) and the pins.
+# audits, checks, reports), the previous scorer's statistics (results/scorer_v1/, deviations §29) and the pins.
 EXTRA = ["env/versions.txt", "skills/FROZEN.sha256"]
 
 
@@ -61,14 +61,20 @@ def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT).stdout.strip()
 
 
+def bundle_files():
+    """Every file of the bundle, relative to the repo, each once: results/raw/ (all of it, sorted), then the plain
+    files of results/ and results/scorer_v1/, EXTRA, and the plain files of logs/."""
+    files = sorted(os.path.relpath(os.path.join(dp, f), ROOT)
+                   for dp, _, fs in os.walk(os.path.join(RES, "raw")) for f in fs)
+    plain = plain_files("results") + plain_files("results/scorer_v1") + EXTRA + plain_files("logs")
+    return files + [p for p in dict.fromkeys(plain) if os.path.exists(os.path.join(ROOT, p)) and p not in files]
+
+
 def main():
     # Before anything is written: this script rewrites tracked files (the manifest), which would read as dirty.
     commit, dirty = run(["git", "rev-parse", "HEAD"]), bool(run(["git", "status", "--porcelain", "--untracked-files=no"]))
     os.makedirs(EV, exist_ok=True); os.makedirs(OUTDIR, exist_ok=True)
-    files = sorted(os.path.relpath(os.path.join(dp, f), ROOT)
-                   for dp, _, fs in os.walk(os.path.join(RES, "raw")) for f in fs)
-    top, logs = plain_files("results"), plain_files("logs")
-    files += [p for p in top + EXTRA + logs if os.path.exists(os.path.join(ROOT, p)) and p not in files]
+    files = bundle_files()
     with open(os.path.join(EV, "MANIFEST.sha256"), "w") as m:
         for p in files:
             m.write(f"{sha(os.path.join(ROOT, p))}  {p}\n")
