@@ -274,10 +274,12 @@ parameters that depend on choosing the terminal phase. With PMxAgent available (
 on both models.
 
 The A1 agent called a PMxAgent tool in \numToneAonePmxRuns\ of \numToneAonePmxKnown\ runs: in each run it loaded the
-definition of PMxAgent's NCA tool, then wrote and ran its own PKNCA script in R. In \numToneAoneRowOrder\ runs that
-script wrote the drug name alone in the \texttt{DRUG} column, without the subject, and the rows were matched to subjects
-in input order. Results files of this kind also appeared in \numToneAthreeDrugOnly\ A3 and \numToneAfourDrugOnly\ A4
-runs, where the bundled script had also written a file with subject identifiers, which was scored. Under the first
+definition of PMxAgent's NCA tool, then wrote and ran its own PKNCA script in R. In \numToneAoneDrugOnly\ runs that
+script wrote the drug name alone in the \texttt{DRUG} column, without the subject. In \numToneAoneRowOrder\ of them no
+other file had subject identifiers, and the rows were matched to subjects in input order; in the rest the script had
+also written a file with subject identifiers, which was scored. Results files of this kind also appeared in
+\numToneAthreeDrugOnly\ A3 and \numToneAfourDrugOnly\ A4 runs, where the bundled script had also written a file with
+subject identifiers, which was scored. Under the first
 scorer, which scored these \numToneAoneRowOrder\ runs 0, A1's mean was \numToneAoneAccVone\%. By isolation regime (pre-specified), A1
 scored \numToneAoneAccIsolated\% in the \numToneAoneNIsolated\ top-up runs made without user instructions and
 \numToneAoneAccUser\% in the first \numToneAoneNUser.
