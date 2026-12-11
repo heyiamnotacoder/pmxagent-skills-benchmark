@@ -614,3 +614,7 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4â€
   API-key and bearer-token patterns: no hit.
 - **Still to do after publishing:** point `README.md`, `paper/main.tex` (Data availability) and the `zenodo_evidence`
   entry in `paper/references.bib` at version 3.
+- **Published (2026-12-12)** at the author's request (`harness/zenodo_upload.py --publish 25101584`):
+  doi:10.5281/zenodo.25101584 resolves. `README.md`, `paper/main.tex` (Data availability), the `zenodo_evidence` entry
+  in `paper/references.bib`, `CLAUDE.md` and `docs/PLAN.md` now cite version 3; version 2 stays citable as the
+  first-scorer archive.
