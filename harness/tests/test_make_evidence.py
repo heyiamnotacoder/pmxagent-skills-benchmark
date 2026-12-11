@@ -52,5 +52,18 @@ class ClaudeCodeByTask(unittest.TestCase):
         self.assertEqual(got["T2_case"]["scored_versions"], ["2.1.310"])
 
 
+class BundleFiles(unittest.TestCase):
+    """The archive holds what the paper's numbers are built from, including the previous scorer's statistics
+    (results/scorer_v1/, the \\num…Vone macros; deviations §29)."""
+    def test_previous_scorer_statistics_are_in_the_bundle(self):
+        files = me.bundle_files()
+        for f in ("stats.csv", "stats_arms.csv", "stats_secondary.csv", "README.md"):
+            self.assertIn(f"results/scorer_v1/{f}", files)
+
+    def test_each_file_once(self):
+        files = me.bundle_files()
+        self.assertEqual(len(files), len(set(files)))
+
+
 if __name__ == "__main__":
     unittest.main()

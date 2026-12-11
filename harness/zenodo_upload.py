@@ -12,7 +12,7 @@ Usage: zenodo_upload.py --new-version RECORD_ID [--sandbox]
                                          files and DOI are unchanged; the edit stays unpublished until --publish ID
        zenodo_upload.py --publish ID [--sandbox]
                                       -> publishes that deposition (irreversible)
-The T1 archive is record 23019418 (concept 10.5281/zenodo.23019417); issue #14 deposits T1-T3 as its next version.
+Records: v1 (T1) 23019418, v2 (T1-T3) 24478971; concept 10.5281/zenodo.23019417. v3 = re-scored v2 (deviations §31).
 Stdlib only.
 """
 import datetime, functools, hashlib, json, os, sys, urllib.request
@@ -21,19 +21,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EV = os.path.join(ROOT, "results", "evidence")
 USER_AGENT = "pmxbench-zenodo-upload/1.0"
 
-# What the T1-T3 version changes; everything else is inherited from the previous version.
-V2 = {
+# Metadata of the version --new-version drafts; everything else is inherited from the previous version.
+# Version 2 (T1-T3, doi:10.5281/zenodo.24478971) is in git history; version 3 re-scores it (deviations §29-§31).
+THIS_VERSION = {
     "title": "Evidence archive: Agent Skills vs PMxAgent on pharmacometrics agent tasks (NCA, simulation case study, "
              "NCA stress tests)",
-    "version": "2",
+    "version": "3",
     "description": (
         "<p>Raw evidence for the preprint <i>Do agentic pharmacometrics tools need server infrastructure? A controlled "
-        "benchmark of an MCP platform versus Agent Skills for noncompartmental analysis</i>, which compares PMxAgent "
-        "(Bloomingdale &amp; Khot, CPT Pharmacometrics Syst Pharmacol 2026;15(10):e70325) with Claude Code and Agent "
-        "Skills.</p>"
-        "<p>Version 2 adds the simulation case study (T2) and the NCA stress tasks (T3a messy workbook, T3b explicit "
-        "BLQ, T3c units, T3d oral one-compartment, T3e large) to the Task 1 NCA runs of version 1, and the secondary "
-        "arm A1b. The archive holds every benchmark run, including runs cut off by usage limits and runs excluded for "
+        "benchmark of an MCP platform versus Agent Skills for noncompartmental analysis and PK workflows</i>, which "
+        "compares PMxAgent (Bloomingdale &amp; Khot, CPT Pharmacometrics Syst Pharmacol 2026;15(10):e70325) with "
+        "Claude Code and Agent Skills.</p>"
+        "<p>Version 3 holds the same runs as version 2: the Task 1 NCA runs, the simulation case study (T2), the NCA "
+        "stress tasks (T3a messy workbook, T3b explicit BLQ, T3c units, T3d oral one-compartment, T3e large) and the "
+        "secondary arm A1b. It re-scores them with the scorer revised after the pre-submission review (deviations "
+        "&#167;29: results files that name the drug without the subject are matched to subjects by row order; "
+        "parameter names are matched by rule), adds the descriptive post hoc outputs of &#167;30, and keeps the "
+        "previous scorer's statistics in <code>results/scorer_v1/</code>. Transcripts and run outputs are unchanged. "
+        "The archive holds every benchmark run, including runs cut off by usage limits and runs excluded for "
         "a protocol reason. Each run has the full Claude Code transcript (stream-JSON), the prompt, stderr, the output "
         "files and their SHA-256. The archive also contains the run ledger, the exclusion list, per-run scores, "
         "summaries and statistics, the isolation audit, the protocol deviation log, scorer calibration and pinned "
@@ -126,7 +131,7 @@ def main(argv):
         i = argv.index("--drop-creator")
         print(json.dumps(drop_creator(http, api, argv[i + 1], argv[i + 2]), indent=1))
     elif "--new-version" in argv:
-        print(json.dumps(new_version(http, api, arg("--new-version"), evidence_files(), V2), indent=1))
+        print(json.dumps(new_version(http, api, arg("--new-version"), evidence_files(), THIS_VERSION), indent=1))
     else:
         sys.exit(__doc__)
 

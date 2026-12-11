@@ -83,6 +83,14 @@ class NewVersion(unittest.TestCase):
         self.assertFalse([u for _, u, _ in self.z.requests if u.endswith("/actions/publish")])
 
 
+class DraftedVersion(unittest.TestCase):
+    """The metadata --new-version sends: version 3 (re-scored after the review, deviations §29-§31)."""
+    def test_is_version_3_and_its_description_says_so(self):
+        self.assertEqual(zu.THIS_VERSION["version"], "3")
+        self.assertIn("Version 3", zu.THIS_VERSION["description"])
+        self.assertNotIn("Version 2 adds", zu.THIS_VERSION["description"])
+
+
 class FakePublished:
     """A published deposition 200 with two creators; records every request."""
     def __init__(self):
