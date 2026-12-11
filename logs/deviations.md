@@ -597,3 +597,20 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   file is `output/nca_results_individual.csv` and the scored file with subject IDs is in `output/nca_results/`. The
   A3 count (5) stands. A1 wrote a drug-only file in 3 runs: 2 were matched by row order, and in 1 (`r04`) a file with
   subject IDs was scored, as in A3/A4. The paper takes these counts from the flag. No score changes.
+
+### §31 Evidence bundle v3: re-scored results on Zenodo as a draft (2026-12-12)
+- **What.** A new version of the Zenodo record (concept doi:10.5281/zenodo.23019417) holding the same runs as v2,
+  re-scored with the §29 scorer and with the §30 outputs: draft deposition 25101584, reserved
+  doi:10.5281/zenodo.25101584, **not published** (publishing is permanent and waits for the author).
+- **Archive.** `results/raw/` is byte-identical to v2 (no manifest change). Changed: `logs/deviations.md`,
+  `results/scores.csv`, `results/stats*.csv`, `results/stats.md`, `results/summary.*`; added: `results/stats_blq.csv`,
+  `results/stats_charorder*.csv` and `results/scorer_v1/` (now in the bundle, `harness/make_evidence.py`
+  `bundle_files()`), whose three statistics files are byte-identical to v2's `results/stats*.csv`. Built at commit
+  `e98458a`, so its copy of this log ends at §30. Archive SHA-256 in `results/evidence/provenance.json`; the three
+  uploaded files' MD5 checksums on Zenodo match the local files.
+- **Metadata** (`harness/zenodo_upload.py` `THIS_VERSION`): version 3, description says what changed; creators and
+  licence inherited from v2.
+- **Credentials.** The 4,269 bundle files were searched for the exact Zenodo and subscription-pool tokens and for
+  API-key and bearer-token patterns: no hit.
+- **Still to do after publishing:** point `README.md`, `paper/main.tex` (Data availability) and the `zenodo_evidence`
+  entry in `paper/references.bib` at version 3.
