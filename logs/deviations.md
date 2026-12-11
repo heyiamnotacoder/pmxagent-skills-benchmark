@@ -592,3 +592,8 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 - **Late entry: T2 prompt.** `tasks/build_tasks.py` removed the two opening sentences of PMxAgent's
   `CaseStudyPrompt.md`, which name PMxAgent, for every arm (commit `cfc1949`, before any run). It was not logged at the
   time and the paper called the prompt verbatim; the paper now says so. No run or score is affected.
+- **Correction to §29 (2026-12-12, found in code review of the manuscript PR).** §29 says the drug-only defect was in
+  "1 of 10 A4" T1 deliverables; the `drug_only_file` flag gives 2 (`r02`, `r08`). In `A4_T1_nca_r08` the drug-only
+  file is `output/nca_results_individual.csv` and the scored file with subject IDs is in `output/nca_results/`. The
+  A3 count (5) stands. A1 wrote a drug-only file in 3 runs: 2 were matched by row order, and in 1 (`r04`) a file with
+  subject IDs was scored, as in A3/A4. The paper takes these counts from the flag. No score changes.
