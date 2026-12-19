@@ -706,3 +706,30 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   (`results/stats_charorder*.csv`, the `Favourable` numbers in `paper/main.tex`) is empty and the manuscript will not
   build until that paragraph is rewritten to report `overall_inputorder` (the §29 numbers) beside the new ones.
   `scoring/stats.py` reloads each run's table in the order it was scored in (`subject_order`).
+
+### §34 Follow-up arms: Skills lane run, agent-free `/NCA` check run (2026-12-20, before any `A1t` or `A1bt` rep)
+- **Order of work departed from `paper/SPEC.md`.** The spec's order is scorer calibration → agent-free check →
+  follow-up reps. The Skills lane (`A3r`, `A3n`; no Docker, no PMxAgent) ran first, 00:24–00:41, before the check
+  (00:43–00:54). Calibration (`score_nca.py --calibrate`) has not run: the PKanalix reference is not on this machine.
+  No follow-up run was scored before either lane, and no PMxAgent rep ran before the check.
+- **Skills lane.** `A3r` T1 ×5 and `A3n` T1 ×10 all ended `ok` on account `acct2` (57–80 s each); the two preflight
+  probes (rep 0) passed. `acct1` stayed marked unusable after the 401 of §33. Nothing is scored yet.
+- **Agent-free `/NCA` check** (`harness/nca_direct.py`, one `POST /NCA data_file=<input>` per task, PMxAgent 1.0.0
+  at the pinned digests, colima VM with 2 CPUs and 2 GiB; records in `results/nca_direct/`):
+
+  | Task | Subjects in input | Answer | Seconds | Subjects in answer |
+  |---|---|---|---|---|
+  | T1_nca | 1820 | HTTP 200 | 402 | 1820 |
+  | T3b_blq | 650 | HTTP 200 | 145 | 650 |
+  | T3c_units | 300 | HTTP 200 | 65 | 300 |
+  | T3e_large | 9100 | HTTP 500, "NCA calculation failed: Number of subjects (9100) exceeds maximum (5000)" | 56 | 0 |
+
+  The tool wrote no file to its shared folders in any call. The values in the answers are **not** compared with the
+  reference in this entry.
+- **What this shows.** (1) One `/NCA` call on the whole T1 file takes longer (402 s here) than the 300 s limit the
+  client applied in the `A1b` reps, which fits their five timed-out calls (§32); the timing is from this machine on
+  this date, not from the September runs. (2) PMxAgent 1.0.0 refuses files of more than 5000 subjects, so no single
+  `/NCA` call can answer T3e. `A1t` on T3e still runs as specified (5 reps): what the agent does after the refusal is
+  the result, reported under wording rule C6. No arm, prompt, task or timeout is changed because of the check.
+- **Not yet done.** No `A1t` or `A1bt` rep has run. `results/runs.csv` and `results/nca_direct/` are not yet
+  committed; they go in with the evidence commit (S20).
