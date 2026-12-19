@@ -125,9 +125,9 @@ most 2 sessions; PMxAgent arms keep `pmx_root.py` folder emptying and the exclus
 
 | Arm | Parent | Only differences from the parent | Tasks × reps |
 |---|---|---|---|
-| `A1t` | `A1` | (1) one sentence appended after `SUFFIX_A1`: "Use the PMxAgent tools to perform the noncompartmental analysis." (2) MCP server `timeout` set to 3,600,000 ms (60 min) in the arm's MCP config | T1 ×10; T3a, T3b, T3c, T3e ×5 each |
+| `A1t` | `A1` | (1) one sentence appended after `SUFFIX_A1`: "Use the PMxAgent tools to perform the noncompartmental analysis." (2) MCP server `timeout` set to 3,600,000 ms (60 min) in the arm's MCP config (checked in the pinned 2.1.283 and 2.1.310 binaries: the per-server `timeout` sets the tool-call limit and raises the 300 s idle limit); ledger column `mcp_timeout_ms` | T1 ×10; T3a, T3b, T3c, T3e ×5 each |
 | `A1bt` | `A1b` | MCP server `timeout` set to 3,600,000 ms. Prompt, shipped `CLAUDE.md` (same pinned SHA-256) unchanged | T1 ×10 |
-| `A3n` | `A3` | Skills tree derived mechanically from the frozen Skills with the BLQ convention removed: in `pmx-nca/SKILL.md` the "Default: BLQ before Tmax = 0; BLQ after Tmax = missing (dropped)" line is deleted, and in `run_nca.R` the `--blq-rule` default becomes `pknca-default` (an option the frozen script already has). The frozen Skills are not edited; the derived tree's hashes are recorded | T1 ×10 |
+| `A3n` | `A3` | Skills tree derived mechanically from the frozen Skills with the BLQ convention removed: in `pmx-nca/SKILL.md` the "Default: BLQ before Tmax = 0; BLQ after Tmax = missing (dropped)" line is deleted, and in `run_nca.R` the `--blq-rule` default becomes `pknca-default` (an option the frozen script already has; the options table in `SKILL.md` is changed to show that default). The frozen Skills are not edited; the derived tree's hashes are recorded | T1 ×10 |
 | `A3r` | `A3` | None. Drift check: the frozen `A3`, run again alongside the follow-up reps | T1 ×5 |
 
 Total: 30 + 10 + 10 + 5 = 55 reps. Claude Code pin per task as before (T1 `2.1.283`, T3 `2.1.310`). The 90-minute rep
