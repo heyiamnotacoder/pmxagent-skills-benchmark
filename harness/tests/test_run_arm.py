@@ -200,11 +200,24 @@ class FollowUpArms(unittest.TestCase):
         self.assertEqual(run_arm.pmx_suffix("A1bt", "RUN", "/host"), a1)
 
     def test_mcp_timeout_only_in_follow_up_arms(self):
-        for arm in ("A1", "A1b"):   # byte-for-byte the config the earlier reps ran with
-            self.assertEqual(self.mcp_config(arm), {"type": "http", "url": "http://localhost:8000/mcp",
-                                                    "headers": {"Authorization": "Bearer pmxagent-ci-token"}})
+        parent = {"type": "http", "url": "http://localhost:8000/mcp",
+                  "headers": {"Authorization": "Bearer pmxagent-ci-token"}}
+        for arm in ("A1", "A1b"):   # the config the earlier reps ran with, keys in the same order
+            self.assertEqual(json.dumps(self.mcp_config(arm)), json.dumps(parent))
         for arm in ("A1t", "A1bt"):
-            self.assertEqual(self.mcp_config(arm)["timeout"], 3_600_000)
+            self.assertEqual(self.mcp_config(arm), {**parent, "timeout": 3_600_000})
+
+    def test_skills_a_rep_ran_with_are_hashed_into_its_raw_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            wt, raw = os.path.join(d, "wt"), os.path.join(d, "raw")
+            os.makedirs(raw); run_arm.skill_tree("scripts_no_blq", wt)
+            run_arm.record_skills("A3n", wt, raw)
+            rec = json.load(open(os.path.join(raw, "skills_sha256.json")))
+            r = open(os.path.join(wt, ".claude", "skills", "pmx-nca", "scripts", "run_nca.R"), "rb").read()
+            self.assertEqual(rec["pmx-nca/scripts/run_nca.R"], hashlib.sha256(r).hexdigest())
+            self.assertIn("pmx-nca/SKILL.md", rec)
+            run_arm.record_skills("A0", wt, os.path.join(d, "none"))   # no Skills: nothing written
+            self.assertFalse(os.path.exists(os.path.join(d, "none")))
 
     def test_a1bt_gets_the_shipped_claude_md_and_a1t_does_not(self):
         self.assertTrue(run_arm.ARMS["A1bt"].pmx_docs and run_arm.ARMS["A1b"].pmx_docs)
@@ -266,9 +279,19 @@ class PreflightGate(unittest.TestCase):
         open(os.path.join(d, "transcript.jsonl"), "w").write("\n".join(json.dumps(e) for e in events))
         return d
 
-    def problems(self, **kw):
+    def problems(self, arm="A0", **kw):
         with tempfile.TemporaryDirectory() as d:
-            return run_arm.preflight_problems("A0", self.probe(d, **kw))
+            return run_arm.preflight_problems(arm, self.probe(d, **kw))
+
+    def test_pmx_arm_needs_the_pmxagent_server_connected(self):
+        def init(status):
+            servers = [{"name": "pmxagent", "status": status}] if status else []
+            return dict(self.INIT, mcp_servers=servers)
+        for arm in sorted(run_arm.PMX_ARMS):
+            self.assertEqual(self.problems(arm, init=init("connected")), [])
+            self.assertTrue(self.problems(arm, init=init("failed")))
+            self.assertTrue(self.problems(arm, init=init(None)))      # e.g. the MCP config was rejected
+        self.assertEqual(self.problems("A3", init=init(None)), [])
 
     def test_clean_probe_passes(self):
         self.assertEqual(self.problems(), [])

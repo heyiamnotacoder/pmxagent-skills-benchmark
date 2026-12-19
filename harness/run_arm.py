@@ -304,6 +304,14 @@ def sha_dir(d):
     return out
 
 
+def record_skills(arm, wt, raw):
+    """raw/skills_sha256.json: SHA-256 of every Skill file in the rep's worktree, i.e. what the agent was given.
+    For A3n this is the only published record of the derived tree (§32)."""
+    if ARMS[arm].skills:
+        json.dump(sha_dir(os.path.join(wt, ".claude", "skills")), open(os.path.join(raw, "skills_sha256.json"), "w"),
+                  indent=1, sort_keys=True)
+
+
 def archive(arm, runid):
     """Move a finished rep (worktree, A1 data + mcp config) out of the live runs area; nothing is deleted."""
     dest = os.path.join(ARCHIVE, arm)
@@ -459,6 +467,7 @@ def run_rep(arm, task, rep, model, prompt, timeout_min, suffix, exe, pool):
     raw = raw_dir(arm, task, runid, preflight=not suffix)
     os.makedirs(raw)
     open(os.path.join(raw, "prompt.txt"), "w").write(full_prompt)
+    record_skills(arm, wt, raw)   # before the agent runs: the tree as handed over
     env, config_mode = run_env(wt, auth)
     t0 = time.time()
     status = "ok"
@@ -559,6 +568,9 @@ def preflight_problems(arm, raw):
         problems.append("no init event in the transcript")
     if missing := uncovered_tools(tr.init.get("tools", []), allowed_tools(arm)):
         problems.append(f"tools shown to the agent but not allowed: {missing} (update BUILTIN_TOOLS and log it)")
+    if arm in PMX_ARMS and not any(m.get("name") == "pmxagent" and m.get("status") == "connected"
+                                   for m in tr.init.get("mcp_servers") or []):
+        problems.append(f"PMxAgent MCP server not connected: {tr.init.get('mcp_servers')}")
     if unexpected := [d for d in tr.denied if d != PREFLIGHT_DENIED]:
         problems.append(f"permission denied: {unexpected}")
     if PREFLIGHT_DENIED not in tr.denied:

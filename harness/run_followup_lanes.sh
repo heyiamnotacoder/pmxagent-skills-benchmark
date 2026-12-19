@@ -6,7 +6,8 @@
 # Lane 1 runs only with NCA_DIRECT_OK=1: the agent-free /NCA check comes before the PMxAgent arms (SPEC slice S17).
 # Without it this script runs lane 2 alone. --until tops each arm x task up to its target of valid reps, so a re-run
 # resumes where a usage limit stopped it; harness/resume_lanes.sh harness/run_followup_lanes.sh does that for you
-# (start it from a Terminal tab). Claude Code: T1 and T3 have different pins (env/versions.txt); both are checked here.
+# (start it from a Terminal tab). Claude Code: T1 and T3 have different pins (env/versions.txt), checked here for the
+# lanes that will run. Without NCA_DIRECT_OK=1 an exit code of 0 means the Skills lane is done, not everything.
 # No follow-up rep may start before the "Follow-up arms" section of paper/SPEC.md is on main.
 set -u
 cd "$(dirname "$0")/.."
@@ -16,7 +17,7 @@ PMX_LANE=${NCA_DIRECT_OK:-0}
 mkdir -p logs
 # fail here, in the foreground, rather than inside the background lanes
 python3 -c 'import sys; sys.path.insert(0, "harness"); import run_arm
-for task in sys.argv[1:]: run_arm.check_claude_version(task)' T1_nca $T3 || exit 1
+for task in sys.argv[1:]: run_arm.check_claude_version(task)' T1_nca $([ "$PMX_LANE" = 1 ] && echo $T3) || exit 1
 
 run() { python3 harness/run_arm.py run "$1" "$2" "$3" $S --until; }   # run <arm> <task> <target reps>
 stack_up() {   # PMxAgent stack answering, waiting at most 30 min
