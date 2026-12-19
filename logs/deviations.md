@@ -618,3 +618,61 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   doi:10.5281/zenodo.25101584 resolves. `README.md`, `paper/main.tex` (Data availability), the `zenodo_evidence` entry
   in `paper/references.bib`, `CLAUDE.md` and `docs/PLAN.md` now cite version 3; version 2 stays citable as the
   first-scorer archive.
+
+### §32 Follow-up arms after a methodology audit of evidence v3: `A1t`, `A1bt`, `A3n`, `A3r` (2026-12-19, before any follow-up rep)
+- **What.** A methodology audit of evidence v3 (doi:10.5281/zenodo.25101584) and this repository was made on
+  2026-12-19. It found no reason to repeat the benchmark: the 235 valid runs, the ledger, the exclusions and the
+  statistics reproduce. It found that the existing arms do not measure PMxAgent's `/NCA` tool, and it found errors in
+  this log and in the manuscript text (below). The author decided to add follow-up arms (about 55 reps) and one
+  agent-free check. Full specification: `paper/SPEC.md` "Follow-up arms".
+- **Post hoc.** These arms were specified after every result of A0–A4, A1 and A1b was known, scores included. They
+  and all their comparisons are reported as post hoc. They are fixed by the merge of the `paper/SPEC.md` section into
+  `main`, before any follow-up rep starts.
+- **Nothing existing changes.** No valid run is replaced, re-run, excluded or re-labelled. Primary `A1` stays
+  "bare PMxAgent MCP offered", reported as observed. The follow-up arms are reported beside the existing ones in a
+  section of their own, whatever their results. Evidence is published as version 4 of the same Zenodo record; versions
+  1–3 stay as they are.
+- **Decision of 2026-11-20 reversed.** `paper/SPEC.md` then said "No A1 variant whose prompt tells the agent to use
+  PMxAgent's tools". `A1t` is such a variant. Reason: A1 called a PMxAgent tool in 0 of 10 T1 runs and 1 of 30 runs
+  over the five NCA tasks (`pmxagent_tool_calls` in `results/scores.csv`), so `A3 − A1` compares a bundled PKNCA script
+  with a PKNCA script the agent wrote, and the paper's question has no direct evidence. The 2026-11-20 rule still
+  holds for `A1` itself.
+- **The arms** (details and comparisons in `paper/SPEC.md`):
+  - `A1t`: `A1` plus one sentence telling the agent to use the PMxAgent tools for the NCA, and a 60-minute MCP server
+    timeout. T1 ×10; T3a, T3b, T3c, T3e ×5 each.
+  - `A1bt`: `A1b` plus the same MCP timeout. T1 ×10. Prompt and shipped `CLAUDE.md` unchanged.
+  - `A3n`: `A3` with the BLQ convention removed from the Skill text and from the script default (derived tree; the
+    frozen Skills are not edited). T1 ×10.
+  - `A3r`: the frozen `A3` again, T1 ×5, as a drift check. Never pooled with `A3`.
+  - Agent-free check: one direct `/NCA` call per single-CSV NCA input (T1, T3b, T3c, T3e), run before the arms.
+- **Why an MCP timeout.** In `A1b`, all 6 PMxAgent calls failed: 5 with Claude Code's
+  `sent no response or progress for 300s; aborting` (`r01`, `r03`, `r05`, `r09`, `r11`) and 1 with HTTP 500 (`r11`,
+  `min.hl.r.squared must be between 0 and 1, exclusive`). No `A1b` run received tool output. The 300 s limit is a
+  client default and was not set or recorded by the harness. Whether `/NCA` finishes on the 182-drug file with a longer
+  limit, under Rosetta, is not known; the agent-free check measures it.
+- **Corrections to earlier entries (found by the audit; the entries above are left as written).**
+  1. **§20** says the 41 A1 reps were excluded before any A1 T2/T3 accuracy was looked at. One of them,
+     `A1_T3d_oral_r01_20261120-224630` (overall 100), is in `results/scores.csv` at commit `3814c6d`
+     (2026-11-20 23:15 IST), 13 hours before the exclusion commit `b29f1c3` (2026-11-21 12:24 IST). The exclusion
+     was decided from run timing, but not blind to that one score. The excluded A1 T2 and T3d reps are to be scored
+     and reported beside their replacements.
+  2. **§21 and the manuscript** say A1b runs that called tools mixed tool output with script output. No tool output
+     existed (previous bullet). The split of A1b accuracy by "called a tool" compares two sets of agent-written
+     scripts.
+  3. **§21** says A2 wrote Python on T1; the manuscript says A2 ran self-written PKNCA code. The log is right:
+     `PKNCA` and `Rscript` appear in 0 of 17 A2 T1 transcripts.
+  4. **§29** says there is no accuracy-blind way to tell which subject order a drug-only file used. The audit
+     reported one: agreement of the file's Cmax and Tmax with values computed from the task input. This is to be
+     confirmed when the rule is implemented (`paper/SPEC.md`, scorer amendment); if confirmed it becomes the rule for
+     every arm, and old runs are re-scored with both sets of numbers reported.
+  5. **§17/§21** give the reason A1 did not call PMxAgent as the tool schema lacking multi-drug support. The
+     transcripts record no reasoning; in most A1 T1 reps the agent's first message says it will use the PMxAgent
+     tool. The reason stays a hypothesis.
+- **Disclosures.** (1) The follow-up reps run about 12 weeks after the September T1 runs and about 4 weeks after the
+  November runs, on the same pinned Claude Code versions, model ID and image digests; `A3r` checks for drift on T1
+  only. (2) The directive sentence and the timeout value were written by the study author with the earlier results in
+  view. (3) PMxAgent 1.1.0 was released on 2026-10-27; all arms stay on 1.0.0, the version pinned for every earlier
+  arm. (4) `A3n` uses an option the frozen script already had; no Skill file under `skills/` changes, so
+  `skills/FROZEN.sha256` and `logs/skill_changes.md` are untouched.
+- **Not yet done.** No harness, scorer or manuscript change is in this entry; those are slices S15–S21 in
+  `paper/SPEC.md`. No follow-up rep has run.

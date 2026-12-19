@@ -52,6 +52,9 @@ benchmark and open data; state what MCP gives that Skills do not.
 | 2026-11-24 | Authorship changed to sole author (D.P.): Surjit Singh's name removed from the manuscript title block, author contributions, README and manifest; "the authors" → "the author" in the declarations; "we" kept as the conventional author voice. Supersedes the co-author rows of 2026-11-16 and 2026-11-24 and the re-approval step for #16. Open: the Zenodo record (doi:10.5281/zenodo.24478971) and its `zenodo_evidence` citation still list both creators | user |
 | 2026-11-24 | Zenodo creators edited to match: Surjit Singh removed from both published versions (v2 doi:10.5281/zenodo.24478971, v1 doi:10.5281/zenodo.23019418) by a metadata-only edit (`harness/zenodo_upload.py --drop-creator`, then `--publish`); files and DOIs unchanged. `zenodo_evidence` citation now lists D.P. only. No acknowledgement added | user |
 | 2026-11-24 | **Scorer revised after the pre-submission peer review (post hoc; `logs/deviations.md` §29).** (1) Drug-only individual files (no subject ID) are matched to subjects by row order, in every arm and task, and this replaces the 2026-11-20 rule that scored them 0 as the **primary** rule: the T1 analysis was never registered and was fixed after 43 of 50 T1 runs, and the old rule treated arms unequally (5 of 10 A3 deliverables were drug-only too, but the script also wrote a file with IDs). A group is matched only when its row count equals the drug's subject count. (2) Parameter names matched by rule (case and `. _ / -` ignored; CDISC, PKNCA and PKanalix names), fixing missed PKNCA codes. (3) Distinct value sets hashed on the seven scored parameters only, as Methods say. (4) Run scores stored unrounded. Previous numbers kept in `results/scorer_v1/` and reported beside the new ones. A character-order upper bound for drug-only files is reported as post hoc only | user |
+| 2026-12-19 | **Follow-up arms added after a methodology audit of evidence v3 (post hoc; `logs/deviations.md` §32).** New arms are run and reported **beside** the existing ones. No existing valid run is replaced, re-run, excluded or re-labelled; primary `A1` stays "bare PMxAgent MCP offered". Results are reported whatever they show. Evidence goes out as a new version (v4) of the same Zenodo record | user |
+| 2026-12-19 | **Reverses the 2026-11-20 decision** "No A1 variant whose prompt tells the agent to use PMxAgent's tools". Reason: with A1 calling a PMxAgent tool in 1 of 30 NCA-task runs, `A3 − A1` compares a bundled script with an agent-written script, so the title's question (server stack vs Skills) has no direct evidence. The 2026-11-20 rule still holds for `A1` itself (C5: reported as observed) | user |
+| 2026-12-19 | Arm names, the directive sentence, the MCP timeout value and the `A3n` construction in "Follow-up arms" below are **proposed** and must be confirmed by the author before this file is merged (see "Open points" there). No follow-up rep may start before the merge | proposed |
 
 ## User stories
 1. As a pharmacometrician reading the preprint, I want to see which ingredient (instructions, fixed code, server
@@ -102,6 +105,81 @@ in `logs/deviations.md` with the reason.
   *(2026-11-24, §29: the code also hashed R²/terminal-point columns and empty cells; corrected to match this text.)*
 - **Effort:** cost/run, wall time, turns, tool calls, tool errors (mean ± SD).
 - **Reps:** T1 = 10 per arm (A1 currently 3, see R0), T2 = 10 per arm (A1 included), T3a–e = 5 per arm.
+
+### Follow-up arms (added 2026-12-19, **post hoc**; `logs/deviations.md` §32)
+Specified after every A0–A4, A1 and A1b result was known, and motivated by a methodology audit of evidence v3. Fixed by
+the merge of this section into `main`, **before any follow-up rep**. Everything here is reported as post hoc. Nothing
+below may change after a follow-up score is seen; any change goes in `logs/deviations.md` with the reason.
+
+**What the audit found that these arms address** (numbers from `results/scores.csv`, evidence v3):
+1. `A1` called a PMxAgent tool in 0 of 10 T1 runs and 1 of 30 runs over the five NCA tasks, so no existing comparison
+   measures PMxAgent's `/NCA` tool.
+2. In `A1b`, all 6 PMxAgent calls failed (5 on Claude Code's 300 s MCP idle timeout, 1 on HTTP 500), so no `A1b` run
+   received tool output.
+3. PMxAgent's `/NCA` endpoint was never seen to return a result on a benchmark input in this environment.
+4. `A3 − A1` on T1 (+0.41 points) is the reference's BLQ convention, which the `pmx-nca` Skill states by default and
+   the T1 prompt omits.
+
+**Arms** (all `claude-sonnet-4-6`, isolated regime, same PMxAgent 1.0.0 image digests, same `SUFFIX`, token pool, at
+most 2 sessions; PMxAgent arms keep `pmx_root.py` folder emptying and the exclusive lock):
+
+| Arm | Parent | Only differences from the parent | Tasks × reps |
+|---|---|---|---|
+| `A1t` | `A1` | (1) one sentence appended after `SUFFIX_A1`: "Use the PMxAgent tools to perform the noncompartmental analysis." (2) MCP server `timeout` set to 3,600,000 ms (60 min) in the arm's MCP config | T1 ×10; T3a, T3b, T3c, T3e ×5 each |
+| `A1bt` | `A1b` | MCP server `timeout` set to 3,600,000 ms. Prompt, shipped `CLAUDE.md` (same pinned SHA-256) unchanged | T1 ×10 |
+| `A3n` | `A3` | Skills tree derived mechanically from the frozen Skills with the BLQ convention removed: in `pmx-nca/SKILL.md` the "Default: BLQ before Tmax = 0; BLQ after Tmax = missing (dropped)" line is deleted, and in `run_nca.R` the `--blq-rule` default becomes `pknca-default` (an option the frozen script already has). The frozen Skills are not edited; the derived tree's hashes are recorded | T1 ×10 |
+| `A3r` | `A3` | None. Drift check: the frozen `A3`, run again alongside the follow-up reps | T1 ×5 |
+
+Total: 30 + 10 + 10 + 5 = 55 reps. Claude Code pin per task as before (T1 `2.1.283`, T3 `2.1.310`). The 90-minute rep
+limit is unchanged. If the pinned model, a pinned binary or an image digest is no longer available, stop and log it;
+do not substitute.
+
+**Agent-free check of `/NCA` (not an arm, run first):** one direct HTTP call to PMxAgent 1.0.0 `/NCA` for each NCA input
+that is a single CSV (T1, T3b, T3c, T3e), with the arguments PMxAgent's shipped `v1.0.0` `CLAUDE.md` gives for
+`nca_benchmark.csv` (recorded verbatim), no client timeout, stopped at 90 minutes. Recorded: finished or not, wall
+time, and the overall accuracy of the returned file. T3a is left out because its workbook would have to be converted by
+hand. The arms run as specified whatever this check shows; it does not change the timeout above.
+
+**Valid run and scoring:** the one valid-run rule (`harness/ledger.py`) and the current scorer, unchanged. A PMxAgent
+call that errors or times out inside a rep does not end the rep; the rep is scored on what it leaves. Per run:
+`pmxagent_tool_calls`, `pmxagent_http_calls`, and new `pmxagent_calls_ok` (calls that returned without error).
+
+**Subject order of drug-only files (scorer amendment, to be implemented and tested before any follow-up run is
+scored; applies to every arm, old and new):** the order of a drug-only file (input order or character order of subject
+number) is chosen by agreement of its Cmax and Tmax with the values computed from the **task input**, never from the
+reference. Old runs are re-scored under it and both sets of numbers are reported. The audit reported that this
+resolves `A1b` r04 and r10 (16.54 → the character-order value); that is to be confirmed when the rule is implemented.
+
+**Comparisons** (difference in mean overall accuracy, 95% percentile bootstrap CI with 10,000 resamples and seed
+20261116, exact/Monte-Carlo permutation p, ±1.0 point margin; written to `results/stats_followup.csv`):
+- T1 and each of T3a, T3b, T3c, T3e: `A3 − A1t`, `A2 − A1t`, `A4 − A1t`, `A1t − A1`.
+- T1: `A1bt − A1b`, `A1bt − A1t`, `A3 − A1bt`; `A3n − A3`, `A3n − A1`, `A3n − A2`.
+- Analysis is by arm as assigned: every valid run counts, whether or not it used a tool.
+- Reported beside it, descriptive only: the number of runs with `pmxagent_calls_ok` ≥ 1 for `/NCA`, and overall
+  accuracy within those runs and within the rest.
+- Reproducibility, cost, wall time, turns and tool errors as for the primary arms.
+
+**Drift check (`A3r`):** `A3` gave one distinct value set on T1 in September. If all 5 `A3r` runs give that same
+value set (same hash), model and setup are treated as unchanged for T1. If not, that is reported, and every
+comparison between a follow-up arm and a September arm is labelled as confounded by time. `A3r` runs are never pooled
+with `A3`.
+
+**Wording rule (C6, new):** "Skills matched PMxAgent" may be written only for a task where `A1t` runs produced their
+NCA values with PMxAgent's tool. Where they did not, the text says so and gives the count. The working title is kept
+only if `A1t` used the tool for the NCA in most T1 runs; otherwise the title is changed to describe tool uptake.
+
+**Order of work:** merge this section → harness support for the new arms, with tests → scorer amendment, with tests
+and calibration → agent-free check → `A3r` and `A3n` (no Docker) and the PMxAgent arms, T1 pin first, then the T3
+pin → score, statistics → evidence v4 → manuscript.
+
+**Open points (author to confirm before merge):**
+1. Arm names `A1t`, `A1bt`, `A3n`, `A3r`.
+2. The exact directive sentence for `A1t`.
+3. MCP timeout of 60 minutes.
+4. `A3n` built by changing the script default as well as the Skill text (the text change alone would leave the
+   convention active in the script).
+5. `A1bt` keeps the verbatim T1 prompt. A sentence requiring subject IDs was considered and left out, because the
+   scorer amendment handles subject order without changing the prompt.
 
 Added 2026-11-24, **post hoc** (after the peer review, with all scores known; `logs/deviations.md` §29). Replaces the rules marked *superseded* below; the previous results stay in `results/scorer_v1/` and are reported:
 - **Drug-only files (primary rule):** rows without a subject ID are matched by row order within each drug and parameter, against the reference file's subject order (= the task input's order), only when the row count equals the drug's subject count; otherwise that drug and parameter are missing. Same rule in every arm and task. At equal coverage a file with subject IDs is scored rather than a matched one.
@@ -185,7 +263,14 @@ Claude subscription, or an account action); AFK = an agent can do it in this rep
 | S11 | #13 | Verify software and web references | AFK | — |
 | S12 | #14 | Isolation audit, evidence bundle, Zenodo new version | HITL | S3–S7 (#5–#9) |
 | S13 | #15 | Finalise manuscript and co-author sign-off | HITL | S3–S12 (#5–#14) |
-| S14 | #16 | bioRxiv submission PDF and posting | HITL | S12, S13 (#14, #15) |
+| S14 | #16 | bioRxiv submission PDF and posting | HITL | S12, S13 (#14, #15), S15–S21 |
+| S15 | — | Harness: arms `A1t`, `A1bt`, `A3n`, `A3r` (directive sentence, MCP timeout, derived Skills tree), with tests (§32) | AFK | this section merged |
+| S16 | — | Scorer: subject order of drug-only files from input-derived Cmax/Tmax; `pmxagent_calls_ok`; re-score, calibration (§32) | AFK | this section merged |
+| S17 | — | Agent-free `/NCA` check on T1, T3b, T3c, T3e inputs | HITL | this section merged |
+| S18 | — | `A3r` T1 ×5 and `A3n` T1 ×10, end to end | HITL | S15, S16 |
+| S19 | — | `A1t` (T1 ×10, T3a/b/c/e ×5) and `A1bt` (T1 ×10), end to end | HITL | S15, S16, S17 |
+| S20 | — | Follow-up statistics, isolation audit, evidence bundle v4 on Zenodo | HITL | S18, S19 |
+| S21 | — | Manuscript: "Follow-up arms (post hoc)" section, C6 wording, and the text corrections from the audit | HITL | S20 |
 
 ## Known limitations to state in the paper
 Kept in step with the Limitations section of `main.tex` (grouped there as benchmark and models · arms · T1 protocol ·
