@@ -731,5 +731,8 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4โ€
   this date, not from the September runs. (2) PMxAgent 1.0.0 refuses files of more than 5000 subjects, so no single
   `/NCA` call can answer T3e. `A1t` on T3e still runs as specified (5 reps): what the agent does after the refusal is
   the result, reported under wording rule C6. No arm, prompt, task or timeout is changed because of the check.
-- **Not yet done.** No `A1t` or `A1bt` rep has run. `results/runs.csv` and `results/nca_direct/` are not yet
+- **Account pool, by hand.** The author replaced the token of `acct1` at 01:04, and its one-day "unusable" mark
+  (ยง33) was then removed from the pool's limits file by hand, so later reps may run on either account. Starting
+  the PMxAgent lane (01:02) repeated the `A3r` and `A3n` preflight probes (rep 0, never counted).
+- **Not yet done.** No `A1t` or `A1bt` rep had run when the check ended. `results/runs.csv` and `results/nca_direct/` are not yet
   committed; they go in with the evidence commit (S20).
