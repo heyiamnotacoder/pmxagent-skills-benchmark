@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Run the T2/T3 lanes to the end across usage-limit resets (paper/SPEC.md decisions 2026-11-20; deviations §19).
-# Re-runs harness/run_t2_t3_lanes.sh (each arm resumes where it stopped) and acts on its exit code:
+# Run the lanes to the end across usage-limit resets (paper/SPEC.md decisions 2026-11-20; deviations §19).
+# Re-runs the lanes script (default harness/run_t2_t3_lanes.sh; another one as the first argument, e.g.
+# harness/run_followup_lanes.sh; each arm resumes where it stopped) and acts on its exit code:
 #   0  every lane done                       -> stop, exit 0
 #   75 a lane stopped on a usage limit / API failure (run_arm.py EXIT_LIMIT)
 #        every account limited  -> wait until the earliest is free (harness/tokens.py next-free) + MARGIN_S
@@ -8,9 +9,12 @@
 #   else broken (version pin, setup, preflight, PMxAgent stack down, crash) -> stop with that code; needs a human
 # Start it from a Terminal tab, never from inside a Claude session (it refuses), one copy at a time (lock):
 #   caffeinate -is bash harness/resume_lanes.sh 2>&1 | tee -a logs/t2t3_resume.log
+#   caffeinate -is bash harness/resume_lanes.sh harness/run_followup_lanes.sh 2>&1 | tee -a logs/followup_resume.log
 set -u
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO" || exit 1
+LANES=${1:-harness/run_t2_t3_lanes.sh}
+[ -f "$LANES" ] || { echo "no lanes script $LANES" >&2; exit 2; }
 MAX_ROUNDS=${RESUME_MAX_ROUNDS:-30}   # usage-limit windows to sit out before giving up
 MARGIN_S=${RESUME_MARGIN_S:-300}      # after the reported reset
 RETRY_S=${RESUME_RETRY_S:-1800}       # after an API failure while an account is free
@@ -39,7 +43,7 @@ next_free() {   # epoch when a pool account is next free; now if one is
 
 for round in $(seq 1 "$MAX_ROUNDS"); do
   echo "[round $round] starting lanes $(date)"; python3 harness/tokens.py status
-  bash harness/run_t2_t3_lanes.sh; rc=$?
+  bash "$LANES"; rc=$?
   echo "[round $round] lanes exit $rc at $(date)"
   case "$rc" in
     0)  echo "all lanes done $(date)"; exit 0 ;;

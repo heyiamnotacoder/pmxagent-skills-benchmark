@@ -149,7 +149,7 @@ class ToolPermissions(unittest.TestCase):
                                  ["WebSearch", "WebFetch", "Bash(git:*)", "Bash(gh:*)"])
 
     def test_mcp_tools_allowed_only_for_pmx_arms(self):
-        for arm in ("A1", "A1b"):
+        for arm in ("A1", "A1b", "A1t", "A1bt"):
             self.assertEqual(run_arm.uncovered_tools(self.INIT_TOOLS + self.MCP, run_arm.allowed_tools(arm)), [])
         self.assertEqual(run_arm.uncovered_tools(self.MCP, run_arm.allowed_tools("A0")), self.MCP)
 
@@ -169,6 +169,70 @@ class ToolPermissions(unittest.TestCase):
         allowed = ("Bash", "mcp__pmxagent")
         self.assertEqual(run_arm.uncovered_tools(["Bash", "BashOutput", "mcp__pmxagent__nca", "mcp__other__x"],
                                                  allowed), ["BashOutput", "mcp__other__x"])
+
+
+class FollowUpArms(unittest.TestCase):
+    """Post hoc follow-up arms (paper/SPEC.md "Follow-up arms", logs/deviations.md §32). Each differs from its parent
+    only in what the spec lists, and the parents' prompt, MCP config and skills stay exactly as they were."""
+    DIRECTIVE = "Use the PMxAgent tools to perform the noncompartmental analysis."
+
+    def mcp_config(self, arm):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "wt"))
+            run_arm.claude_cmd(arm, "m", os.path.join(d, "wt"))
+            return json.load(open(os.path.join(d, "wt.mcp.json")))["mcpServers"]["pmxagent"]
+
+    def tree(self, kind):
+        """{relative path: bytes} of the skills tree the harness builds for `kind`."""
+        with tempfile.TemporaryDirectory() as d:
+            run_arm.skill_tree(kind, d)
+            return {os.path.relpath(os.path.join(dp, f), d): open(os.path.join(dp, f), "rb").read()
+                    for dp, _, fs in os.walk(d) for f in fs}
+
+    def test_pmx_arms_are_the_four_wired_to_pmxagent(self):
+        self.assertEqual(run_arm.PMX_ARMS, {"A1", "A1b", "A1t", "A1bt"})
+
+    def test_a1t_prompt_is_a1_plus_the_directive_and_a1bt_prompt_is_a1b(self):
+        a1 = run_arm.pmx_suffix("A1", "RUN", "/host")
+        self.assertEqual(a1, run_arm.SUFFIX_A1.format(runid="RUN", host="/host"))   # A1 as before
+        self.assertEqual(run_arm.pmx_suffix("A1b", "RUN", "/host"), a1)
+        self.assertEqual(run_arm.pmx_suffix("A1t", "RUN", "/host"), a1 + "\n" + self.DIRECTIVE)
+        self.assertEqual(run_arm.pmx_suffix("A1bt", "RUN", "/host"), a1)
+
+    def test_mcp_timeout_only_in_follow_up_arms(self):
+        for arm in ("A1", "A1b"):   # byte-for-byte the config the earlier reps ran with
+            self.assertEqual(self.mcp_config(arm), {"type": "http", "url": "http://localhost:8000/mcp",
+                                                    "headers": {"Authorization": "Bearer pmxagent-ci-token"}})
+        for arm in ("A1t", "A1bt"):
+            self.assertEqual(self.mcp_config(arm)["timeout"], 3_600_000)
+
+    def test_a1bt_gets_the_shipped_claude_md_and_a1t_does_not(self):
+        self.assertTrue(run_arm.ARMS["A1bt"].pmx_docs and run_arm.ARMS["A1b"].pmx_docs)
+        self.assertFalse(run_arm.ARMS["A1t"].pmx_docs or run_arm.ARMS["A1"].pmx_docs)
+
+    def test_a3r_is_the_frozen_a3_tree(self):
+        self.assertEqual(run_arm.ARMS["A3r"], run_arm.ARMS["A3"])
+
+    def test_a3n_tree_differs_from_a3_only_by_the_blq_convention(self):
+        a3, a3n = self.tree(run_arm.ARMS["A3"].skills), self.tree(run_arm.ARMS["A3n"].skills)
+        md, r = ".claude/skills/pmx-nca/SKILL.md", ".claude/skills/pmx-nca/scripts/run_nca.R"
+        self.assertEqual({p for p in a3 if a3[p] != a3n.get(p)}, {md, r})
+        self.assertEqual(set(a3), set(a3n))
+        self.assertIn(b"Default: BLQ before Tmax = 0", a3[md])
+        self.assertNotIn(b"Default: BLQ before Tmax = 0", a3n[md])
+        self.assertIn(b'make_option("--blq-rule", default = "pknca-default"', a3n[r])
+        self.assertIn(b"| BLQ / `pknca-default` |", a3n[md])
+        self.assertEqual(len(a3[md].splitlines()) - len(a3n[md].splitlines()), 1)   # one line deleted
+        self.assertEqual(len(a3[r].splitlines()), len(a3n[r].splitlines()))
+
+    def test_a3n_refuses_to_build_if_a_skill_line_it_edits_is_gone(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(
+                run_arm, "NO_BLQ_EDITS", (("pmx-nca/SKILL.md", "no such line\n", ""),)):
+            with self.assertRaises(SystemExit):
+                run_arm.skill_tree("scripts_no_blq", d)
+
+    def test_every_skills_arm_is_held_to_the_freeze(self):
+        self.assertEqual({a for a, s in run_arm.ARMS.items() if s.skills}, {"A2", "A3", "A4", "A3n", "A3r"})
 
 
 class ParseTranscript(unittest.TestCase):

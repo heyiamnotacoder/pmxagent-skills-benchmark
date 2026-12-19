@@ -25,12 +25,12 @@ class ResumeLanes(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.d)
 
-    def run_wrapper(self, codes, free_in=0, **extra):
+    def run_wrapper(self, codes, free_in=0, args=(), **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC"))}
         env.update(STUB=self.d, STUB_CODES=codes, STUB_FREE_IN=str(free_in), RESUME_MARGIN_S="1",
                    RESUME_RETRY_S="1", RESUME_POLL_S="1", RESUME_MAX_ROUNDS="4", **extra)
         t0 = time.time()
-        p = subprocess.run(["bash", os.path.join(self.d, "harness", "resume_lanes.sh")], env=env,
+        p = subprocess.run(["bash", os.path.join(self.d, "harness", "resume_lanes.sh"), *args], env=env,
                            capture_output=True, text=True, timeout=60)
         calls = int(open(os.path.join(self.d, "calls")).read()) if os.path.exists(os.path.join(self.d, "calls")) else 0
         return p.returncode, calls, time.time() - t0, p.stdout + p.stderr
@@ -40,6 +40,14 @@ class ResumeLanes(unittest.TestCase):
         self.assertEqual((rc, calls), (0, 2), out)
         self.assertGreaterEqual(took, 2, out)                  # really waited for the reset (+ margin)
         self.assertFalse(os.path.exists(os.path.join(self.d, "logs", ".resume_lanes.lock")))
+
+    def test_runs_the_lanes_script_it_is_given(self):
+        os.rename(os.path.join(self.d, "harness", "run_t2_t3_lanes.sh"),
+                  os.path.join(self.d, "harness", "run_followup_lanes.sh"))
+        rc, calls, _, out = self.run_wrapper("0", args=["harness/run_followup_lanes.sh"])
+        self.assertEqual((rc, calls), (0, 1), out)
+        rc, calls, _, out = self.run_wrapper("0", args=["harness/no_such_lanes.sh"])
+        self.assertEqual((rc, calls), (2, 1), out)   # refused before any round: still the one call above
 
     def test_broken_lanes_stop_at_once_with_their_code(self):
         rc, calls, _, out = self.run_wrapper("3 0")

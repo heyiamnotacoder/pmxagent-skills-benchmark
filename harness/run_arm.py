@@ -42,6 +42,8 @@ Usage
                                                 call ran, nothing was denied and every tool shown is allowed
 Exit codes: 0 done · 75 (EXIT_LIMIT) stopped on a usage limit / API failure, re-run later · other: broken, needs a human
 Arms: A0 plain | A1 PMxAgent MCP | A1b PMxAgent MCP + shipped CLAUDE.md (§21) | A2 knowledge-only skills | A3 skills+scripts | A4 = A3 (small model)
+Follow-up arms (post hoc, §32): A1t = A1 + tool directive + MCP timeout | A1bt = A1b + MCP timeout |
+  A3n = A3 without the BLQ convention | A3r = A3 again (drift check)
 """
 import argparse, csv, fcntl, datetime, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
 from typing import NamedTuple
@@ -59,8 +61,34 @@ RAW = os.path.join(ROOT, "results", "raw")
 LEDGER = os.path.join(ROOT, "results", "runs.csv")
 VERSIONS = os.path.join(ROOT, "env", "versions.txt")   # pinned toolchain; `claude-code-pin <task>:` lines
 CLAUDE_DIR = os.path.expanduser(os.environ.get("PMXBENCH_CLAUDE_DIR", "~/.local/share/pmxbench/claude"))
-ARMS = {"A0": None, "A1": None, "A1b": "pmx_docs", "A2": "knowledge", "A3": "scripts", "A4": "scripts"}
-PMX_ARMS = frozenset({"A1", "A1b"})   # arms wired to the live PMxAgent MCP server and its shared /data/+/figures/
+
+
+class Arm(NamedTuple):
+    """What one arm's workspace and session get on top of the task prompt."""
+    skills: str = ""              # skill_tree kind: "" none | "knowledge" | "scripts" | "scripts_no_blq"
+    pmx: bool = False             # wired to the live PMxAgent MCP server and its shared /data/ + /figures/
+    pmx_docs: bool = False        # PMxAgent's shipped v1.0.0 CLAUDE.md in the workspace (§21)
+    directive: str = ""           # sentence appended to the prompt after SUFFIX_A1 (§32)
+    mcp_timeout_ms: int = 0       # per-server MCP `timeout`; 0 = not set, Claude Code's defaults apply (§32)
+
+
+MCP_TIMEOUT_MS = 3_600_000   # 60 min: tool-call limit, and it lifts the 300 s idle limit that stopped A1b's calls
+PMX_DIRECTIVE = "Use the PMxAgent tools to perform the noncompartmental analysis."
+ARMS = {"A0": Arm(), "A1": Arm(pmx=True), "A1b": Arm(pmx=True, pmx_docs=True),
+        "A2": Arm(skills="knowledge"), "A3": Arm(skills="scripts"), "A4": Arm(skills="scripts"),
+        # post hoc follow-up arms (paper/SPEC.md "Follow-up arms", logs/deviations.md §32)
+        "A1t": Arm(pmx=True, directive=PMX_DIRECTIVE, mcp_timeout_ms=MCP_TIMEOUT_MS),
+        "A1bt": Arm(pmx=True, pmx_docs=True, mcp_timeout_ms=MCP_TIMEOUT_MS),
+        "A3n": Arm(skills="scripts_no_blq"), "A3r": Arm(skills="scripts")}
+PMX_ARMS = frozenset(a for a, spec in ARMS.items() if spec.pmx)
+# A3n: the frozen Skills with the BLQ convention taken out (text, options table, script default). Each `old` must
+# occur exactly once in the frozen file, so a changed Skill stops the build instead of yielding a half-edited tree.
+NO_BLQ_EDITS = (
+    ("pmx-nca/SKILL.md", "  - Default: BLQ before Tmax = 0; BLQ after Tmax = missing (dropped).\n", ""),
+    ("pmx-nca/SKILL.md", "| BLQ / `zero-before-tmax-missing-after` | Also `zero`, `missing`, `pknca-default`.",
+     "| BLQ / `pknca-default` | Also `zero-before-tmax-missing-after`, `zero`, `missing`."),
+    ("pmx-nca/scripts/run_nca.R", 'make_option("--blq-rule", default = "zero-before-tmax-missing-after"',
+     'make_option("--blq-rule", default = "pknca-default"'))
 PMX_CLAUDE_MD_SHA256 = "1ebc55d43c4a3142ed50b2c78efcea22c67bed522f3bc4d81a6bf379e295be8c"   # PMxAgent v1.0.0 CLAUDE.md
 ENV_KEEP = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TMPDIR", "USER", "LOGNAME", "SHELL")
 MCP_TOKEN = "pmxagent-ci-token"   # PMxAgent's documented CI token (docker-compose.yml MCP_TEST_TOKEN)
@@ -86,7 +114,8 @@ def sh(cmd, **kw):
 
 
 def skill_tree(kind, dest):
-    """Copy skills into dest/.claude/skills. kind=scripts: SKILL.md + scripts/; knowledge: SKILL.md minus script sections."""
+    """Copy skills into dest/.claude/skills. kind=scripts: SKILL.md + scripts/; knowledge: SKILL.md minus script
+    sections; scripts_no_blq: as scripts, then NO_BLQ_EDITS. The Skills under skills/ are never written to."""
     for name in sorted(os.listdir(SKILLS)):
         src = os.path.join(SKILLS, name)
         if not os.path.isfile(os.path.join(src, "SKILL.md")):
@@ -101,6 +130,13 @@ def skill_tree(kind, dest):
             shutil.copytree(os.path.join(src, "scripts"), os.path.join(out, "scripts"), dirs_exist_ok=True)
             md = md.replace("<skill_dir>", f".claude/skills/{name}")
         open(os.path.join(out, "SKILL.md"), "w").write(md)
+    if kind == "scripts_no_blq":
+        for rel, old, new in NO_BLQ_EDITS:
+            path = os.path.join(dest, ".claude", "skills", rel)
+            text = open(path).read()
+            if text.count(old) != 1:
+                sys.exit(f"A3n: expected exactly one {old!r} in {rel}, found {text.count(old)}")
+            open(path, "w").write(text.replace(old, new))
 
 
 def pmx_claude_md_path():
@@ -126,7 +162,7 @@ def setup(arm):
     if not os.path.isdir(os.path.join(base, ".git")):
         sh(["git", "init", "-q", "-b", "empty", base])
         sh(["git", "-C", base, "commit", "-q", "--allow-empty", "-m", "empty"])
-    pmx_doc = verify_pmx_claude_md() if ARMS[arm] == "pmx_docs" else None
+    pmx_doc = verify_pmx_claude_md() if ARMS[arm].pmx_docs else None
     for task in sorted(os.listdir(TASKS)):
         tdir = os.path.join(TASKS, task)
         if not os.path.isfile(os.path.join(tdir, "prompt.md")):
@@ -141,8 +177,8 @@ def setup(arm):
             shutil.copytree(os.path.join(tdir, "inputs"), os.path.join(base, "inputs"))
         os.makedirs(os.path.join(base, "output"))
         open(os.path.join(base, "output", ".gitkeep"), "w").close()
-        if ARMS[arm] in ("knowledge", "scripts"):
-            skill_tree(ARMS[arm], base)
+        if ARMS[arm].skills:
+            skill_tree(ARMS[arm].skills, base)
         elif pmx_doc:
             shutil.copyfile(pmx_doc, os.path.join(base, "CLAUDE.md"))
         sh(["git", "-C", base, "add", "-A"])
@@ -167,7 +203,7 @@ def pmx_healthy():
 
 
 def allowed_tools(arm):
-    """Explicit allow-list for one arm: every built-in tool plus, for PMxAgent arms (A1/A1b), the PMxAgent MCP server.
+    """Explicit allow-list for one arm: every built-in tool plus, for PMxAgent arms (PMX_ARMS), the PMxAgent MCP server.
 
     CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 (run_env) forces the permission mode to `default`, so bypassPermissions is
     ignored and a headless run denies every tool that is not allowed here (logs/deviations.md §16). The list is the
@@ -190,11 +226,19 @@ def claude_cmd(arm, model, wt, exe="claude"):
            "--disallowedTools", *DISALLOWED]
     if arm in PMX_ARMS:
         cfg = os.path.join(wt, "..", f"{os.path.basename(wt)}.mcp.json")
-        json.dump({"mcpServers": {"pmxagent": {"type": "http", "url": "http://localhost:8000/mcp",
-                                               "headers": {"Authorization": f"Bearer {MCP_TOKEN}"}}}},
-                  open(cfg, "w"))
+        server = {"type": "http", "url": "http://localhost:8000/mcp",
+                  "headers": {"Authorization": f"Bearer {MCP_TOKEN}"}}
+        if ARMS[arm].mcp_timeout_ms:
+            server["timeout"] = ARMS[arm].mcp_timeout_ms
+        json.dump({"mcpServers": {"pmxagent": server}}, open(cfg, "w"))
         cmd += ["--mcp-config", os.path.abspath(cfg)]
     return cmd
+
+
+def pmx_suffix(arm, runid, host):
+    """What a PMxAgent arm's prompt gets after SUFFIX: where the tools find the inputs, then the arm's directive."""
+    directive = ARMS[arm].directive
+    return SUFFIX_A1.format(runid=runid, host=host) + (f"\n{directive}" if directive else "")
 
 
 def check_run_root(root=None):
@@ -411,7 +455,7 @@ def run_rep(arm, task, rep, model, prompt, timeout_min, suffix, exe, pool):
             shutil.copytree(os.path.join(wt, "inputs"), host)
         else:   # task without input files (git does not track the empty dir)
             os.makedirs(host)
-        full_prompt += SUFFIX_A1.format(runid=runid, host=host)
+        full_prompt += pmx_suffix(arm, runid, host)
     raw = raw_dir(arm, task, runid, preflight=not suffix)
     os.makedirs(raw)
     open(os.path.join(raw, "prompt.txt"), "w").write(full_prompt)
@@ -454,7 +498,8 @@ def run_rep(arm, task, rep, model, prompt, timeout_min, suffix, exe, pool):
            "ws_commit": head[:12], "claude_version": sh([exe, "--version"]).strip().split()[0],
            "claude_config": config_mode, "permission_mode": tr.init.get("permissionMode"),
            "permission_denials": tr.permission_denials, "auth_label": auth.label if auth else "",
-           "api_error_status": res.get("api_error_status")}
+           "api_error_status": res.get("api_error_status"),
+           "mcp_timeout_ms": ARMS[arm].mcp_timeout_ms or ""}
     append_ledger(row)
     archive(arm, runid)   # preflights too: a leftover worktree must not look like a rep in progress
     if pool:
@@ -561,11 +606,11 @@ def main():
     probe_task = (a.rest[1] if len(a.rest) > 1 else "T1_nca") if a.cmd == "preflight" else None
     exe = check_claude_version(probe_task or a.rest[0], a.allow_version_drift)
     frozen = os.path.join(SKILLS, "FROZEN.sha256")
-    if a.arm in ("A2", "A3", "A4"):
+    if ARMS[a.arm].skills:
         chk = subprocess.run(["shasum", "-a", "256", "-c", frozen], cwd=SKILLS, capture_output=True, text=True)
         if chk.returncode != 0:
             sys.exit("skills changed since freeze (skills/FROZEN.sha256) - log in logs/skill_changes.md and re-freeze")
-    if ARMS[a.arm] == "pmx_docs":
+    if ARMS[a.arm].pmx_docs:
         verify_pmx_claude_md()
     if a.arm in PMX_ARMS and not pmx_healthy():
         sys.exit("PMxAgent stack not reachable on :5762 - start it (see harness/pmxagent.sh up)")
