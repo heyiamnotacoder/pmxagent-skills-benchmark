@@ -70,10 +70,12 @@ def load_any(path, order=None):
     return sn.to_table(read_any(path), order)[0]
 
 
-def load_scored(run_dir, scored_file, ref):
-    """The table a run was scored on, loaded exactly as scoring loads it; None without the file."""
+def load_scored(run_dir, scored_file, ref, subject_order="input"):
+    """The table a run was scored on, loaded exactly as scoring loads it (`subject_order`: the run's scores.csv
+    value; empty or absent = input order); None without the file."""
     p = os.path.join(run_dir, scored_file or "")
-    return load_any(p, sn.subject_order(ref)) if scored_file and os.path.exists(p) else None
+    order = sn.subject_order(ref, character=subject_order == "character")
+    return load_any(p, order) if scored_file and os.path.exists(p) else None
 
 
 def pick_individual(run_dir, ref, order=None):

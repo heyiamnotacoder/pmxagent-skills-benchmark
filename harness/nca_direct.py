@@ -9,11 +9,13 @@ the wall time and the raw answer. There is no client limit short of LIMIT_MIN (9
 PMxAgent rep lock and leaves the shared folders as empty as a rep finds them (pmx_root.py, §20).
 
 Records go to results/nca_direct/<task>/<stamp>/: meta.json, response.body, pmxagent/ (what the call wrote).
-The arms run as specified whatever this shows. T3a is left out: its input is a workbook.
+The arms run as specified whatever this shows. T3a is left out: its input is a workbook. A call that gets no answer
+ends the script: the R process may still be computing, so the stack is restarted before the remaining tasks.
 
 Usage: nca_direct.py [task ...]      default: T1_nca T3b_blq T3c_units T3e_large   (needs `bash harness/pmxagent.sh up`)
 """
-import datetime, glob, hashlib, json, os, shutil, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime, glob, hashlib, http.client, json, os, shutil, sys, time
+import urllib.error, urllib.parse, urllib.request
 from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,7 +45,7 @@ def post_nca(api, data_file, limit_s):
             return Result(True, r.status, time.time() - t0, r.read(), "")
     except urllib.error.HTTPError as e:
         return Result(True, e.code, time.time() - t0, e.read(), "")
-    except OSError as e:   # no answer within the limit, connection refused or dropped
+    except (OSError, http.client.HTTPException) as e:   # no answer in time; connection refused, dropped or cut short
         return Result(False, None, time.time() - t0, b"", f"{type(e).__name__}: {e}")
 
 
@@ -58,7 +60,8 @@ def write_record(out, task, data_file, input_sha256, res, written):
 
 
 def check(task):
-    """One call for one task; returns its meta record's folder."""
+    """One call for one task -> (Result, record folder). The input copy is removed and the record written even if
+    the call is interrupted."""
     csvs = glob.glob(os.path.join(run_arm.TASKS, task, "inputs", "*.csv"))
     if len(csvs) != 1:
         sys.exit(f"{task}: expected one input CSV, found {len(csvs)}")
@@ -71,13 +74,19 @@ def check(task):
         print(f"{task}: moved {len(stray)} leftover item(s) out of the shared folders", flush=True)
     shutil.copyfile(csvs[0], os.path.join(run_arm.PMX, "data", name))
     print(f"{task}: POST /NCA data_file={name} (limit {LIMIT_MIN} min) ...", flush=True)
-    res = post_nca(API, name, LIMIT_MIN * 60)
-    os.remove(os.path.join(run_arm.PMX, "data", name))   # our own copy of the input, not an output
-    written = pmx_root.move_leftovers(run_arm.PMX, "", os.path.join(out, "pmxagent"))
-    write_record(out, task, name, hashlib.sha256(open(csvs[0], "rb").read()).hexdigest(), res, written)
-    print(f"{task}: finished={res.finished} http={res.http_status} {res.seconds:.0f}s "
-          f"{len(res.body)} bytes {res.error} -> {os.path.relpath(out, run_arm.ROOT)}", flush=True)
-    return out
+    t0, res = time.time(), None
+    try:
+        res = post_nca(API, name, LIMIT_MIN * 60)
+    except BaseException as e:   # Ctrl-C included: record it, then let it stop the script
+        res = Result(False, None, time.time() - t0, b"", f"interrupted: {type(e).__name__}")
+        raise
+    finally:
+        os.remove(os.path.join(run_arm.PMX, "data", name))   # our own copy of the input, not an output
+        written = pmx_root.move_leftovers(run_arm.PMX, "", os.path.join(out, "pmxagent"))
+        write_record(out, task, name, hashlib.sha256(open(csvs[0], "rb").read()).hexdigest(), res, written)
+        print(f"{task}: finished={res.finished} http={res.http_status} {res.seconds:.0f}s "
+              f"{len(res.body)} bytes {res.error} -> {os.path.relpath(out, run_arm.ROOT)}", flush=True)
+    return res, out
 
 
 def main():
@@ -88,7 +97,10 @@ def main():
         sys.exit("PMxAgent stack not reachable on :5762 - start it (bash harness/pmxagent.sh up)")
     with pmx_root.exclusive(run_arm.PMX):   # no PMxAgent rep may run at the same time
         for task in tasks:
-            check(task)
+            res, _ = check(task)
+            if not res.finished:   # R may still be computing: another call would queue behind it and inherit its files
+                sys.exit(f"{task}: no answer - restart the stack (bash harness/pmxagent.sh down, then up) before "
+                         f"the remaining tasks: {list(tasks)[list(tasks).index(task) + 1:]}")
 
 
 if __name__ == "__main__":

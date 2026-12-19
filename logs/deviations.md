@@ -701,3 +701,8 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   ended in 4.6 s with HTTP 401, "OAuth access token has been revoked", on account `acct1`. No rep ran. The harness
   reported this as a failed preflight gate; a probe refused for its account (401/403) now stops with the "try again
   later" code, like a usage limit.
+- **Known consequence for the re-score (S20/S21), from the review of this change.** Once `scores.csv` is regenerated,
+  no run has `overall_charorder` above `overall`, so the §29 "character-order upper bound" analysis
+  (`results/stats_charorder*.csv`, the `Favourable` numbers in `paper/main.tex`) is empty and the manuscript will not
+  build until that paragraph is rewritten to report `overall_inputorder` (the §29 numbers) beside the new ones.
+  `scoring/stats.py` reloads each run's table in the order it was scored in (`subject_order`).

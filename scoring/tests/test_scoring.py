@@ -360,6 +360,16 @@ class SubjectOrderFromInput(unittest.TestCase):
         self.assertAlmostEqual(r["overall_inputorder"], 100 / 3, places=4)   # the §29 number stays on record
         self.assertEqual(r["note"], "subjects matched by row order")
 
+    def test_table_reloaded_for_the_statistics_is_the_one_that_was_scored(self):
+        with tempfile.TemporaryDirectory() as d:   # stats.py reloads a run's table: it must use the chosen order
+            truth = score_all.sn.input_cmax_tmax(self.input_csv(d))
+            run = run_with(d, {"deliverable.csv": self.drug_only((1, 10, 2))})
+            r = score_all.score_nca_dir(run, self.ref(), truth)
+            table = score_all.load_scored(run, r["scored_file"], self.ref(), r["subject_order"])
+            old = score_all.load_scored(run, r["scored_file"], self.ref())
+        self.assertEqual(table[("abatacept_10", "Cmax")], 100.0)
+        self.assertEqual(old[("abatacept_10", "Cmax")], 20.0)   # input order, the default: rows without the column
+
     def test_file_in_input_order_stays_in_input_order(self):
         r = self.score((1, 2, 10))
         self.assertEqual((r["overall"], r["subject_order"], r["overall_inputorder"]), (100.0, "input", 100.0))
