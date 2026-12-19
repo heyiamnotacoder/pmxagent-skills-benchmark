@@ -305,6 +305,28 @@ class PreflightGate(unittest.TestCase):
         self.assertTrue(self.problems(init=None))                        # no init event
 
 
+class PreflightAccount(unittest.TestCase):
+    """A probe that failed on its account (usage limit, or a revoked/expired token: HTTP 401/403) says nothing about
+    the setup: stop with the "try again later" code so the next round uses the next account, not "preflight failed"."""
+
+    def code_for(self, **row):
+        row = {"runid": "A3r_T1_nca_r00_x", "status": "exit1", "auth_label": "acct1", "api_error_status": None, **row}
+        with mock.patch.object(run_arm, "run_once", return_value=row), \
+                mock.patch.object(run_arm.tokens.Pool, "load", return_value=None), \
+                mock.patch.object(run_arm, "preflight_problems", return_value=["probe file was not written"]):
+            with self.assertRaises(SystemExit) as cm:
+                run_arm.preflight("A3r", "m", "T1_nca", "claude")
+        return cm.exception.code
+
+    def test_revoked_token_and_usage_limit_stop_with_the_retry_code(self):
+        self.assertEqual(self.code_for(api_error_status=401), run_arm.EXIT_LIMIT)
+        self.assertEqual(self.code_for(api_error_status=403), run_arm.EXIT_LIMIT)
+        self.assertEqual(self.code_for(status="failed_ratelimit", api_error_status=429), run_arm.EXIT_LIMIT)
+
+    def test_a_probe_that_ran_and_failed_the_gate_is_a_broken_setup(self):
+        self.assertNotIn(self.code_for(status="ok"), (0, run_arm.EXIT_LIMIT))
+
+
 class CheckRunRoot(unittest.TestCase):
     def test_refuses_instruction_file_in_ancestor_and_non_private_root(self):
         with tempfile.TemporaryDirectory() as d:

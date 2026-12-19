@@ -676,3 +676,28 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   `skills/FROZEN.sha256` and `logs/skill_changes.md` are untouched.
 - **Not yet done.** No harness, scorer or manuscript change is in this entry; those are slices S15–S21 in
   `paper/SPEC.md`. No follow-up rep has run.
+
+### §33 Follow-up arms: scorer rule implemented and confirmed, agent-free check script, first probe refused (2026-12-20, before any follow-up rep)
+- **Subject order of drug-only files (the scorer amendment of §32, now implemented;** `scoring/score_all.py`
+  `score_nca_dir`, `scoring/score_nca.py` `input_cmax_tmax`**).** A file scored by row order is scored in character
+  order of subject number only if that order reproduces more of the task input's Cmax and Tmax values (highest
+  observed concentration and its first time, within 0.1%) than input order does; a tie keeps input order. The
+  reference is not read for the choice. Without a single input CSV (T3a: a workbook) the order is input order, as
+  under §29. `scores.csv` gains `subject_order`, and `overall_inputorder` keeps the §29 score.
+- **Confirmation (§32, correction 4).** Applied to the five valid runs scored by row order, using the archived output
+  files of evidence v3 and the T1 input only (no reference on this machine): `A1_T1_nca_r07`, `A1_T1_nca_r11` and
+  `A1b_T1_nca_r11` reproduce 3640 of 3640 input values in input order and 998 in character order;
+  `A1b_T1_nca_r04` and `A1b_T1_nca_r10` reproduce 998 in input order and 3640 in character order. So an
+  accuracy-blind test exists, and §29's statement that none does was wrong. `results/scores.csv` and the statistics
+  are **not** regenerated in this entry (the reference is not on this machine); that is slice S20, with the §29
+  numbers reported beside the new ones.
+- **Answered PMxAgent calls.** `scores.csv` gains `pmxagent_calls_ok` and `pmxagent_nca_calls_ok` for PMxAgent arms
+  (MCP calls whose result came back without an error). `scoring/score_all.py` now takes the list of PMxAgent arms
+  from the harness.
+- **Agent-free `/NCA` check:** `harness/nca_direct.py` (one `POST /NCA data_file=<input>` per single-CSV NCA task,
+  as PMxAgent's shipped `CLAUDE.md` gives it, limit 90 min, under the PMxAgent rep lock; records in
+  `results/nca_direct/`). Not yet run: the PMxAgent stack is down.
+- **First probe refused.** The first follow-up preflight (`A3r_T1_nca_r00_20261220-001811`, rep 0, never counted)
+  ended in 4.6 s with HTTP 401, "OAuth access token has been revoked", on account `acct1`. No rep ran. The harness
+  reported this as a failed preflight gate; a probe refused for its account (401/403) now stops with the "try again
+  later" code, like a usage limit.

@@ -311,6 +311,87 @@ class CharacterOrderSensitivity(unittest.TestCase):
             self.assertNotIn("overall_charorder", score_all.score_nca_dir(run_with(d, {"x.csv": rows}), two_subject_ref()))
 
 
+class SubjectOrderFromInput(unittest.TestCase):
+    """Which order a drug-only file lists subjects in (input order, or character order of subject number) is read
+    from the task input, never from the reference (paper/SPEC.md "Follow-up arms"; logs/deviations.md §32): the order
+    under which more of the file's Cmax and Tmax values equal those computed from the input wins; a tie keeps input
+    order, the §29 rule."""
+    SUBJECTS = (1, 2, 10)   # input (= reference) order
+
+    def input_csv(self, d):
+        """Task input: subject i peaks at time i with concentration 10*i."""
+        rows = []
+        for i in self.SUBJECTS:
+            rows.append({"USUBJID": i, "DRUG": "abatacept", "EVID": 1, "ATPTN": 0, "AVAL": "."})
+            rows += [{"USUBJID": i, "DRUG": "abatacept", "EVID": 0, "ATPTN": t, "AVAL": c}
+                     for t, c in ((0, 0), (i, 10 * i), (i + 5, 3 * i), (i + 9, 0))]
+        p = os.path.join(d, "input.csv"); write_csv(p, rows)
+        return p
+
+    def ref(self, wrong=()):
+        """Reference whose values equal the input's, except every parameter of the subjects in `wrong`."""
+        ref = {}
+        for i in self.SUBJECTS:
+            v = -1.0 if i in wrong else 10.0 * i
+            ref.update({(f"abatacept_{i}", p): v for p in score_all.sn.PARAMS})
+            ref[(f"abatacept_{i}", "Tmax")] = -1.0 if i in wrong else float(i)
+            ref[(f"abatacept_{i}", "R2ADJ")] = 0.99
+        return ref
+
+    def drug_only(self, listed):
+        return [{"DRUG": "abatacept", "PPTESTCD": CODE[p], "PPSTRESN": float(i) if p == "Tmax" else 10.0 * i}
+                for p in score_all.sn.PARAMS for i in listed]
+
+    def score(self, listed, ref=None, with_input=True):
+        with tempfile.TemporaryDirectory() as d:
+            truth = score_all.sn.input_cmax_tmax(self.input_csv(d)) if with_input else None
+            return score_all.score_nca_dir(run_with(d, {"deliverable.csv": self.drug_only(listed)}),
+                                           ref or self.ref(), truth)
+
+    def test_cmax_and_tmax_are_read_from_the_observation_rows(self):
+        with tempfile.TemporaryDirectory() as d:
+            truth = score_all.sn.input_cmax_tmax(self.input_csv(d))
+        self.assertEqual(truth["abatacept_10"], {"Cmax": 100.0, "Tmax": 10.0})
+        self.assertEqual(list(truth), ["abatacept_1", "abatacept_2", "abatacept_10"])
+
+    def test_file_in_character_order_is_scored_in_character_order(self):
+        r = self.score((1, 10, 2))
+        self.assertEqual((r["overall"], r["subject_order"]), (100.0, "character"))
+        self.assertAlmostEqual(r["overall_inputorder"], 100 / 3, places=4)   # the §29 number stays on record
+        self.assertEqual(r["note"], "subjects matched by row order")
+
+    def test_file_in_input_order_stays_in_input_order(self):
+        r = self.score((1, 2, 10))
+        self.assertEqual((r["overall"], r["subject_order"], r["overall_inputorder"]), (100.0, "input", 100.0))
+
+    def test_choice_ignores_the_reference_even_when_the_other_order_would_score_higher(self):
+        # the file is in input order; a reference that happens to favour character order must not flip the choice
+        ref = self.ref()
+        for p in score_all.sn.PARAMS:
+            ref[("abatacept_2", p)], ref[("abatacept_10", p)] = ref[("abatacept_10", p)], ref[("abatacept_2", p)]
+        r = self.score((1, 2, 10), ref)
+        self.assertEqual(r["subject_order"], "input")
+        self.assertLess(r["overall"], r["overall_charorder"])
+
+    def test_tie_keeps_input_order(self):
+        r = self.score((1, 1, 1))   # agrees with the input for subject 1 only, under either order
+        self.assertEqual(r["subject_order"], "input")
+
+    def test_without_input_values_the_rule_is_input_order(self):
+        r = self.score((1, 10, 2), with_input=False)   # e.g. T3a: the input is a workbook
+        self.assertAlmostEqual(r["overall"], 100 / 3, places=4)
+        self.assertEqual(r["subject_order"], "input")
+
+    def test_file_with_subject_ids_has_no_order_fields(self):
+        rows = [{"DRUG": f"abatacept_{i}", "PPTESTCD": CODE[p], "PPSTRESN": 10.0 * i}
+                for i in self.SUBJECTS for p in score_all.sn.PARAMS]
+        with tempfile.TemporaryDirectory() as d:
+            truth = score_all.sn.input_cmax_tmax(self.input_csv(d))
+            r = score_all.score_nca_dir(run_with(d, {"x.csv": rows}), self.ref(), truth)
+        self.assertNotIn("subject_order", r)
+        self.assertNotIn("overall_inputorder", r)
+
+
 class DrugOnlyFlag(unittest.TestCase):
     """scores.csv `drug_only_file`: the run left at least one drug-only results file, scored or not (peer review M1:
     A3 deliverables had the defect too, but the script's file with IDs was scored; logs/deviations.md §30)."""
@@ -412,6 +493,32 @@ class PmxagentToolCalls(unittest.TestCase):
                 {"type": "text", "text": "http://localhost:5762/NCA"}]}}]
             open(os.path.join(run, "transcript.jsonl"), "w").write("\n".join(json.dumps(e) for e in ev))
             self.assertEqual(score_all.pmxagent_http_calls(run), 3)
+
+
+class PmxagentCallsOk(unittest.TestCase):
+    """A PMxAgent call counts as answered only if its tool result came back without an error (§32: in A1b all six
+    calls failed, so a call count alone does not show that an agent received tool output)."""
+
+    def transcript(self, run, results):
+        uses = [{"type": "tool_use", "id": f"t{k}", "name": name, "input": {}} for k, (name, _) in enumerate(results)]
+        res = [{"type": "tool_result", "tool_use_id": f"t{k}", **({"is_error": True} if err else {})}
+               for k, (_, err) in enumerate(results) if err is not None]
+        ev = [{"type": "assistant", "message": {"content": uses}}, {"type": "user", "message": {"content": res}}]
+        open(os.path.join(run, "transcript.jsonl"), "w").write("\n".join(json.dumps(e) for e in ev))
+
+    def test_counts_answered_calls_and_those_of_the_nca_tool(self):
+        nca = "mcp__pmxagent__r_Noncompartmental_analysis_NCA"
+        with tempfile.TemporaryDirectory() as run:
+            self.transcript(run, [(nca, False), (nca, True), (nca, None),          # answered, failed, never answered
+                                  ("mcp__pmxagent__health", False), ("Bash", False)])
+            self.assertEqual(score_all.pmxagent_calls_ok(run), {"pmxagent_calls_ok": 2, "pmxagent_nca_calls_ok": 1})
+
+    def test_no_transcript_is_none(self):
+        with tempfile.TemporaryDirectory() as run:
+            self.assertEqual(score_all.pmxagent_calls_ok(run), {"pmxagent_calls_ok": None, "pmxagent_nca_calls_ok": None})
+
+    def test_follow_up_pmxagent_arms_are_counted(self):
+        self.assertEqual(score_all.PMX_ARMS, {"A1", "A1b", "A1t", "A1bt"})
 
 
 class OralNoOutput(unittest.TestCase):

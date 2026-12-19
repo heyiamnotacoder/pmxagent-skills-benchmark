@@ -100,6 +100,31 @@ def subject_order(ref, character=False):
     return dict(order)
 
 
+def input_cmax_tmax(path):
+    """{drug_subject: {"Cmax", "Tmax"}} computed from a task input (CSV with USUBJID, DRUG, ATPTN, AVAL and optionally
+    EVID), in file order: the highest observed concentration and the first time it occurs. Uses no analysis choice
+    (no BLQ rule, no AUC rule), so it can tell which subject a result row belongs to without the reference
+    (logs/deviations.md §32). {} if the file does not have those columns."""
+    out = {}
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rd = csv.DictReader(f)
+        low = {c.strip().lower(): c for c in rd.fieldnames or []}
+        if not all(k in low for k in ("usubjid", "drug", "atptn", "aval")):
+            return {}
+        for row in rd:
+            if "evid" in low and str(row[low["evid"]]).strip() not in ("0", "0.0", ""):
+                continue   # dose record
+            try:
+                t, c = float(row[low["atptn"]]), float(row[low["aval"]])
+            except (TypeError, ValueError):
+                continue
+            best = out.setdefault(f"{row[low['drug']].strip()}_{str(row[low['usubjid']]).strip()}",
+                                  {"Cmax": c, "Tmax": t})
+            if c > best["Cmax"]:
+                best["Cmax"], best["Tmax"] = c, t
+    return out
+
+
 def to_table(rows, order=None):
     """{(subject, parameter): value} from (id, parameter, value) rows. With `order` (subject_order of the reference),
     rows whose id is a drug name rather than a subject are matched by row order, the same rule for every arm
