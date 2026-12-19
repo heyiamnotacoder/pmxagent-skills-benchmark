@@ -10,7 +10,7 @@ T2 (case study): completion + internal consistency, recomputed here from the age
 T3d (oral 1-CM): typical Cmax/Tmax/AUCinf vs analytical truth (|RE| < 1% correct).
 Stdlib only.  Usage: score_all.py [--arm A3] [--task T1_nca]
 """
-import argparse, csv, glob, json, math, os, re, sys
+import argparse, csv, functools, glob, json, math, os, re, sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,11 +18,11 @@ import runstore
 import score_nca as sn
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness"))
 import ledger   # the valid-run rule shared with the harness (results/exclusions.csv)
+from run_arm import PMX_ARMS   # the arms wired to PMxAgent, defined once in the harness
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "results", "raw")
 NCA_TASKS = {"T1_nca", "T3a_messy", "T3b_blq", "T3c_units", "T3e_large"}
-PMX_ARMS = {"A1", "A1b"}
 PMX_HTTP_ENDPOINT = re.compile(r"(?:localhost|127\.0\.0\.1):5762/(?:NCA|ER|PK|DATA|LIBRARY)\b", re.I)
 BASH_READONLY_CMD = re.compile(r"^\s*(?:grep|egrep|fgrep|rg|cat|head|tail|less|sed|awk)\b")
 SUBJ_COLS = ["drug_subject", "drug", "subject", "usubjid", "id"]
@@ -70,10 +70,12 @@ def load_any(path, order=None):
     return sn.to_table(read_any(path), order)[0]
 
 
-def load_scored(run_dir, scored_file, ref):
-    """The table a run was scored on, loaded exactly as scoring loads it; None without the file."""
+def load_scored(run_dir, scored_file, ref, subject_order="input"):
+    """The table a run was scored on, loaded exactly as scoring loads it (`subject_order`: the run's scores.csv
+    value; empty or absent = input order); None without the file."""
     p = os.path.join(run_dir, scored_file or "")
-    return load_any(p, sn.subject_order(ref)) if scored_file and os.path.exists(p) else None
+    order = sn.subject_order(ref, character=subject_order == "character")
+    return load_any(p, order) if scored_file and os.path.exists(p) else None
 
 
 def pick_individual(run_dir, ref, order=None):
@@ -100,21 +102,48 @@ ROW_ORDER = "subjects matched by row order"   # scores.csv `note` of a run score
 DIGITS = 6   # run scores are stored at this precision and rounded only for display (peer review S10; §29)
 
 
+@functools.lru_cache(maxsize=None)
+def input_truth(task):
+    """Cmax and Tmax per subject from the task's input, or None when the input is not one such CSV (T3a: a workbook)."""
+    csvs = glob.glob(os.path.join(ROOT, "tasks", task, "inputs", "*.csv"))
+    return (sn.input_cmax_tmax(csvs[0]) or None) if len(csvs) == 1 else None
+
+
 def score_nca_run(run_dir, task):
-    return score_nca_dir(run_dir, sn.load(os.path.join(ROOT, "tasks", task, "reference", "pkanalix_individual.csv")))
+    ref = sn.load(os.path.join(ROOT, "tasks", task, "reference", "pkanalix_individual.csv"))
+    return score_nca_dir(run_dir, ref, input_truth(task))
 
 
-def score_nca_dir(run_dir, ref):
+ORDER_TOL = 1e-3   # a file's Cmax/Tmax "equals" the input's within 0.1% (agents round what they write)
+
+
+def order_agreement(table, truth):
+    """How many of the input's Cmax and Tmax values a results table reproduces: the evidence for a subject order."""
+    return sum(sn.rel_err(table.get((s, p), math.nan), v[p]) <= ORDER_TOL for s, v in truth.items() for p in v)
+
+
+def score_nca_dir(run_dir, ref, truth=None):
     """Score the run's best-covering individual file. With none (nothing maps to a subject, even by row order), score
     an empty table with the same metric: every parameter and `overall` are 0, since a completed run counts whatever
-    its score (paper/SPEC.md; logs/deviations.md §17). A run scored by row order (§29) also gets
-    `overall_charorder`: the same file matched in character order of subject number (1, 10, 2, ...), for the post hoc
-    upper bound in stats.py only."""
+    its score (paper/SPEC.md; logs/deviations.md §17).
+
+    A run scored by row order (§29) is scored in the order its file lists subjects (`subject_order`): character order
+    of subject number (1, 10, 2, ...) if that reproduces more of `truth` (score_nca.input_cmax_tmax of the task input)
+    than input order does, else input order; the reference plays no part in the choice (§32). Without `truth` the
+    order is input order. `overall_inputorder` keeps the §29 score and `overall_charorder` the character-order score
+    (stats.py's post hoc upper bound)."""
     row, by_order = _score_nca(run_dir, ref, sn.subject_order(ref))
-    if by_order:
-        row["note"] = ROW_ORDER
-        row["overall_charorder"] = _score_nca(run_dir, ref, sn.subject_order(ref, character=True))[0]["overall"]
-    return row
+    if not by_order:
+        return row
+    orders = {"input": sn.subject_order(ref), "character": sn.subject_order(ref, character=True)}
+    rows = {"input": row, "character": _score_nca(run_dir, ref, orders["character"])[0]}
+    chosen = "input"
+    if truth:
+        agree = {k: order_agreement(load_any(os.path.join(run_dir, rows[k]["scored_file"]), orders[k]), truth)
+                 if rows[k]["scored_file"] else 0 for k in orders}
+        chosen = "character" if agree["character"] > agree["input"] else "input"
+    return {**rows[chosen], "note": ROW_ORDER, "subject_order": chosen,
+            "overall_inputorder": rows["input"]["overall"], "overall_charorder": rows["character"]["overall"]}
 
 
 def _score_nca(run_dir, ref, order):
@@ -152,6 +181,19 @@ def pmxagent_call_counts(run_dir):
             if PMX_HTTP_ENDPOINT.search(body):
                 http += 1
     return mcp, http
+
+
+def pmxagent_calls_ok(run_dir):
+    """PMxAgent MCP calls that returned a result without an error, in all and for the NCA tool; None without a
+    transcript. A call that timed out, failed or was never answered is not counted (§32)."""
+    p = os.path.join(run_dir, "transcript.jsonl")
+    if not os.path.exists(p):
+        return {"pmxagent_calls_ok": None, "pmxagent_nca_calls_ok": None}
+    calls = {c.get("id"): str(c.get("name", "")) for c in runstore.tool_uses(p)
+             if str(c.get("name", "")).startswith("mcp__pmxagent__")}
+    ok = [calls[r.get("tool_use_id")] for r in runstore.tool_results(p)
+          if r.get("tool_use_id") in calls and not r.get("is_error")]
+    return {"pmxagent_calls_ok": len(ok), "pmxagent_nca_calls_ok": sum("NCA" in n for n in ok)}
 
 
 def pmxagent_tool_calls(run_dir):
@@ -395,7 +437,8 @@ def main():
             continue
         mcp_calls, http_calls = pmxagent_call_counts(run_dir) if arm in PMX_ARMS else (None, None)
         rows.append({"runid": runid, "arm": arm, "task": task, "status": runs[runid]["status"], **r,
-                     "pmxagent_tool_calls": mcp_calls, "pmxagent_http_calls": http_calls})
+                     "pmxagent_tool_calls": mcp_calls, "pmxagent_http_calls": http_calls,
+                     **(pmxagent_calls_ok(run_dir) if arm in PMX_ARMS else {})})
     kept = len(runstore.merge_rows(a.out, rows, rescanned)) - len(rows)
     print(f"{len(rows)} runs scored, {kept} rows kept for runs not on this machine -> {a.out}")
 

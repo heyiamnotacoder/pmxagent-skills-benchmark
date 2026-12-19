@@ -594,6 +594,9 @@ def preflight(arm, model, task, exe):
     row = run_once(arm, task, 0, model, prompt, 5, suffix=False, exe=exe, pool=tokens.Pool.load())
     if rate_limited(row["status"]):   # the probe itself hit a 429: not a broken setup, try again later
         limit_stop(f"preflight {arm}: usage limit on account {row['auth_label'] or '(keychain)'}")
+    if row["api_error_status"] in tokens.AUTH_FAIL_STATUS:   # revoked or expired token: the pool now skips it
+        limit_stop(f"preflight {arm}: account {row['auth_label'] or '(keychain)'} was refused (HTTP "
+                   f"{row['api_error_status']}): its token is revoked or expired - renew it with `claude setup-token`")
     if problems := preflight_problems(arm, raw_dir(arm, task, row["runid"], preflight=True)):
         sys.exit(f"PREFLIGHT FAILED {row['runid']}:\n  " + "\n  ".join(problems))
     print(f"preflight ok: {arm} on Claude Code {row['claude_version']}: a tool ran, only `{PREFLIGHT_DENIED}` was "

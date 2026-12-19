@@ -58,3 +58,18 @@ def tool_uses(transcript):
         for c in (ev.get("message") or {}).get("content") or []:
             if isinstance(c, dict) and c.get("type") == "tool_use":
                 yield c
+
+
+def tool_results(transcript):
+    """Yield every tool_result block ({"tool_use_id", "is_error"?, ...}) returned to the agent."""
+    for line in open(transcript, encoding="utf-8", errors="replace"):
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if ev.get("type") != "user":
+            continue
+        content = (ev.get("message") or {}).get("content") or []
+        for c in content if isinstance(content, list) else []:
+            if isinstance(c, dict) and c.get("type") == "tool_result":
+                yield c

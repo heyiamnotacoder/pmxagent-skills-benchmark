@@ -232,7 +232,8 @@ def blq_split(rows, task="T1_nca"):
     for r in rows:
         if r["task"] != task:
             continue
-        d = score_all.load_scored(os.path.join(RES, "raw", r["arm"], task, r["runid"]), r.get("scored_file"), ref)
+        d = score_all.load_scored(os.path.join(RES, "raw", r["arm"], task, r["runid"]), r.get("scored_file"), ref,
+                                  r.get("subject_order"))
         if d is None:
             continue
         n, nb = auclast_error_split(d, ref, blq)
@@ -294,7 +295,8 @@ def main():
         acc[r["task"]][r["arm"]].append(v)
         by_regime[r["task"]][r["arm"]][regime(ledger.get(r["runid"], {}))].append(v)
         ref = nca_ref(r["task"]) if r["task"] in score_all.NCA_TASKS else None
-        d = (score_all.load_scored(os.path.join(RES, "raw", r["arm"], r["task"], r["runid"]), r.get("scored_file"), ref)
+        d = (score_all.load_scored(os.path.join(RES, "raw", r["arm"], r["task"], r["runid"]), r.get("scored_file"), ref,
+                                   r.get("subject_order"))
              if ref is not None else None)
         if d is not None:
             vsets[r["task"]][r["arm"]].add(value_set_hash(d))
