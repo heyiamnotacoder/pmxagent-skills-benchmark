@@ -54,7 +54,7 @@ benchmark and open data; state what MCP gives that Skills do not.
 | 2026-11-24 | **Scorer revised after the pre-submission peer review (post hoc; `logs/deviations.md` §29).** (1) Drug-only individual files (no subject ID) are matched to subjects by row order, in every arm and task, and this replaces the 2026-11-20 rule that scored them 0 as the **primary** rule: the T1 analysis was never registered and was fixed after 43 of 50 T1 runs, and the old rule treated arms unequally (5 of 10 A3 deliverables were drug-only too, but the script also wrote a file with IDs). A group is matched only when its row count equals the drug's subject count. (2) Parameter names matched by rule (case and `. _ / -` ignored; CDISC, PKNCA and PKanalix names), fixing missed PKNCA codes. (3) Distinct value sets hashed on the seven scored parameters only, as Methods say. (4) Run scores stored unrounded. Previous numbers kept in `results/scorer_v1/` and reported beside the new ones. A character-order upper bound for drug-only files is reported as post hoc only | user |
 | 2026-12-19 | **Follow-up arms added after a methodology audit of evidence v3 (post hoc; `logs/deviations.md` §32).** New arms are run and reported **beside** the existing ones. No existing valid run is replaced, re-run, excluded or re-labelled; primary `A1` stays "bare PMxAgent MCP offered". Results are reported whatever they show. Evidence goes out as a new version (v4) of the same Zenodo record | user |
 | 2026-12-19 | **Reverses the 2026-11-20 decision** "No A1 variant whose prompt tells the agent to use PMxAgent's tools". Reason: with A1 calling a PMxAgent tool in 1 of 30 NCA-task runs, `A3 − A1` compares a bundled script with an agent-written script, so the title's question (server stack vs Skills) has no direct evidence. The 2026-11-20 rule still holds for `A1` itself (C5: reported as observed) | user |
-| 2026-12-19 | Arm names, the directive sentence, the MCP timeout value and the `A3n` construction in "Follow-up arms" below are **proposed** and must be confirmed by the author before this file is merged (see "Open points" there). No follow-up rep may start before the merge | proposed |
+| 2026-12-19 | Confirmed for the follow-up arms: names `A1t`, `A1bt`, `A3n`, `A3r`; the `A1t` directive sentence; MCP timeout 60 min; `A3n` built by changing the script default as well as the Skill text; `A1bt` keeps the verbatim T1 prompt (see "Confirmed design points" in "Follow-up arms"). No follow-up rep may start before this file is merged | user |
 
 ## User stories
 1. As a pharmacometrician reading the preprint, I want to see which ingredient (instructions, fixed code, server
@@ -172,7 +172,7 @@ only if `A1t` used the tool for the NCA in most T1 runs; otherwise the title is 
 and calibration → agent-free check → `A3r` and `A3n` (no Docker) and the PMxAgent arms, T1 pin first, then the T3
 pin → score, statistics → evidence v4 → manuscript.
 
-**Open points (author to confirm before merge):**
+**Confirmed design points (author, 2026-12-19, before merge and before any follow-up rep):**
 1. Arm names `A1t`, `A1bt`, `A3n`, `A3r`.
 2. The exact directive sentence for `A1t`.
 3. MCP timeout of 60 minutes.
