@@ -736,3 +736,19 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   the PMxAgent lane (01:02) repeated the `A3r` and `A3n` preflight probes (rep 0, never counted).
 - **Not yet done.** No `A1t` or `A1bt` rep had run when the check ended. `results/runs.csv` and `results/nca_direct/` are not yet
   committed; they go in with the evidence commit (S20).
+
+### §35 Follow-up arms: T1 reps of `A1t` and `A1bt` run; two tools new on the T3 pin hidden (2026-12-20, before any follow-up T3 rep)
+- **T1 reps.** `A1t` T1 ×10 (01:02–02:24) and `A1bt` T1 ×10 (to 04:18) all ended `ok`; rep 1 of `A1t` ran on `acct2`,
+  the rest on `acct1`. Nothing is scored yet.
+- **Preflight gate stopped the T3 reps.** The `A1t` probe on the T3 pin (`A1t_T3a_messy_r00_20261220-041855`, Claude
+  Code 2.1.310, rep 0, never counted) was shown two built-in tools that are not in the tool list of the November reps
+  on that pin: `PublishPlugin` and `ShareOnboardingGuide`. The binary is the pinned one; the tool list it shows
+  changed without a version change. The lane stopped with exit 1 at 04:19 and no T3 rep ran. The T1 pin (2.1.283)
+  does not show them.
+- **Change (author's choice, 2026-12-20, made without any follow-up score in view):** the two tools are hidden
+  (`HIDDEN_TOOLS` in `harness/run_arm.py`, passed with `--disallowedTools` for every arm), not allowed, so that the
+  agent is shown the tool set of the November T3 reps it is compared with. Confirmed by a second probe
+  (`A1t_T3a_messy_r00_20261220-084601`): its built-in tool list equals the November list, and the gate passed.
+- **Limits.** The command line of every later rep on any arm carries the two extra `--disallowedTools` names; on the
+  T1 pin they name tools that do not exist there. Whether anything else in Claude Code's server-side behaviour
+  changed since November is not known; `A3r` checks drift on T1 only (§32, disclosure 1).
