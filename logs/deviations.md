@@ -738,7 +738,7 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   committed; they go in with the evidence commit (S20).
 
 ### §35 Follow-up arms: T1 reps of `A1t` and `A1bt` run; two tools new on the T3 pin hidden (2026-12-20, before any follow-up T3 rep)
-- **T1 reps.** `A1t` T1 ×10 (01:02–02:24) and `A1bt` T1 ×10 (to 04:18) all ended `ok`; rep 1 of `A1t` ran on `acct2`,
+- **T1 reps.** `A1t` T1 ×10 (01:02–02:31) and `A1bt` T1 ×10 (to 04:18) all ended `ok`; rep 1 of `A1t` ran on `acct2`,
   the rest on `acct1`. Nothing is scored yet.
 - **Preflight gate stopped the T3 reps.** The `A1t` probe on the T3 pin (`A1t_T3a_messy_r00_20261220-041855`, Claude
   Code 2.1.310, rep 0, never counted) was shown two built-in tools that are not in the tool list of the November reps

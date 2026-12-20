@@ -570,7 +570,8 @@ def preflight_problems(arm, raw):
     if not tr.init:
         problems.append("no init event in the transcript")
     if missing := uncovered_tools(tr.init.get("tools", []), allowed_tools(arm)):
-        problems.append(f"tools shown to the agent but not allowed: {missing} (allow it in BUILTIN_TOOLS or hide it in HIDDEN_TOOLS, and log it)")
+        problems.append(f"tools shown to the agent but not allowed: {missing} "
+                        "(allow it in BUILTIN_TOOLS or hide it in HIDDEN_TOOLS, and log it)")
     if arm in PMX_ARMS and not any(m.get("name") == "pmxagent" and m.get("status") == "connected"
                                    for m in tr.init.get("mcp_servers") or []):
         problems.append(f"PMxAgent MCP server not connected: {tr.init.get('mcp_servers')}")
