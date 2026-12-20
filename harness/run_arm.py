@@ -98,7 +98,10 @@ BUILTIN_TOOLS = ("Bash", "CronCreate", "CronDelete", "CronList", "DesignSync", "
                  "ScheduleWakeup", "SendMessage", "Skill", "Task", "TaskCreate", "TaskGet", "TaskList", "TaskStop",
                  "TaskUpdate", "ToolSearch", "Workflow", "Write")
 MCP_TOOLS = ("mcp__pmxagent", "ListMcpResourcesTool", "ReadMcpResourceTool", "ReadMcpResourceDirTool")
-DISALLOWED = ("WebSearch", "WebFetch", "Bash(git:*)", "Bash(gh:*)")
+# Built-in tools Claude Code 2.1.310 began to show after the November reps (first seen 2026-12-20, deviations §35):
+# hidden, so the agent is shown the tool set of the reps it is compared with. `preflight` fails if one still shows.
+HIDDEN_TOOLS = ("PublishPlugin", "ShareOnboardingGuide")
+DISALLOWED = ("WebSearch", "WebFetch", "Bash(git:*)", "Bash(gh:*)") + HIDDEN_TOOLS
 PREFLIGHT_FILE = "preflight.txt"
 PREFLIGHT_DENIED = "git --version"   # must be denied by DISALLOWED, proving deny rules beat the allow-list
 FORCED_MODE_WARNING = "Permission mode forced"
@@ -567,7 +570,8 @@ def preflight_problems(arm, raw):
     if not tr.init:
         problems.append("no init event in the transcript")
     if missing := uncovered_tools(tr.init.get("tools", []), allowed_tools(arm)):
-        problems.append(f"tools shown to the agent but not allowed: {missing} (update BUILTIN_TOOLS and log it)")
+        problems.append(f"tools shown to the agent but not allowed: {missing} "
+                        "(allow it in BUILTIN_TOOLS or hide it in HIDDEN_TOOLS, and log it)")
     if arm in PMX_ARMS and not any(m.get("name") == "pmxagent" and m.get("status") == "connected"
                                    for m in tr.init.get("mcp_servers") or []):
         problems.append(f"PMxAgent MCP server not connected: {tr.init.get('mcp_servers')}")

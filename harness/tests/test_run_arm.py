@@ -146,7 +146,9 @@ class ToolPermissions(unittest.TestCase):
                 allowed = self.flag_values(cmd, "--allowedTools")
                 self.assertEqual(run_arm.uncovered_tools(self.INIT_TOOLS, allowed), [])
                 self.assertEqual(self.flag_values(cmd, "--disallowedTools"),
-                                 ["WebSearch", "WebFetch", "Bash(git:*)", "Bash(gh:*)"])
+                                 ["WebSearch", "WebFetch", "Bash(git:*)", "Bash(gh:*)",
+                                  "PublishPlugin", "ShareOnboardingGuide"])   # added to the pin after November: hidden
+                self.assertFalse({"PublishPlugin", "ShareOnboardingGuide"} & set(allowed))
 
     def test_mcp_tools_allowed_only_for_pmx_arms(self):
         for arm in ("A1", "A1b", "A1t", "A1bt"):
