@@ -752,3 +752,22 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 - **Limits.** The command line of every later rep on any arm carries the two extra `--disallowedTools` names; on the
   T1 pin they name tools that do not exist there. Whether anything else in Claude Code's server-side behaviour
   changed since November is not known; `A3r` checks drift on T1 only (§32, disclosure 1).
+
+### §36 Follow-up arms: two `A1t` T3a reps ended by the run machine are excluded (2026-12-20, before any follow-up score)
+- **What happened.** The lid of the run machine was closed for parts of the day, so it slept repeatedly (`caffeinate`
+  does not prevent lid-close sleep), and for a time it was on a network whose certificate Claude Code did not trust.
+  Four `A1t` T3a reps ended in error: r05 and r06 did no work and were classed as infrastructure failures by the
+  ledger rule and re-run (§22). r03 and r04 had done work first, and Claude Code gave no HTTP status, so the same
+  rule (§22) classed them as failures of the arm and counted them toward the five valid reps.
+- **Their own final messages name the cause.** `A1t_T3a_messy_r03_20261220-095108`: "API Error: Your computer went to
+  sleep mid-response." `A1t_T3a_messy_r04_20261220-102942` (3.5 h of wall time, 79 s of API time): "API Error: Unable
+  to connect to API: Self-signed certificate detected".
+- **Decision (author, 2026-12-20).** Both are excluded through `results/exclusions.csv` as ended by the run machine,
+  as §22 provides for a failure that only shows after real work. The decision rests on the final message of each
+  transcript only; no output file of either rep was opened and no follow-up run had been scored. `--until` re-runs
+  T3a for `A1t` up to five valid reps.
+- **Wall time.** `A1t_T3a_messy_r07_20261220-212704` completed normally, but the machine slept from 22:20 to 22:30
+  inside it, so its wall time (3973 s; API time 2726 s) includes that sleep. Wall times of follow-up reps on
+  20 December are reported with this caveat; API time is not affected.
+- **Not changed.** The ledger rule itself is left as it is: a rep ended by sleep after real work still needs an entry
+  here. The lane was idle from 17:20 to 21:26.
