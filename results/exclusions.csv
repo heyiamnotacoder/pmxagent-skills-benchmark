@@ -40,3 +40,5 @@ A1_T2_case_r12_20261121-114636,A1 rep run before the shared PMxAgent /data/ and 
 A1_T2_case_r13_20261121-115022,A1 rep run before the shared PMxAgent /data/ and /figures/ folders were emptied per rep: earlier reps' tool outputs were visible,§20
 A1_T3a_messy_r06_20261121-115318,A1 rep run before the shared PMxAgent /data/ and /figures/ folders were emptied per rep: earlier reps' tool outputs were visible,§20
 A1_T3a_messy_r07_20261121-115808,A1 rep run before the shared PMxAgent /data/ and /figures/ folders were emptied per rep: earlier reps' tool outputs were visible,§20
+A1t_T3a_messy_r03_20261220-095108,"A1t rep ended by the run machine, not the agent: Claude Code reported that the computer went to sleep mid-response",§36
+A1t_T3a_messy_r04_20261220-102942,"A1t rep ended by the run machine, not the agent: Claude Code could not connect to the API (untrusted certificate on the network) after the computer had slept",§36
