@@ -772,3 +772,21 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   20 December are reported with this caveat; API time is not affected.
 - **Not changed.** The ledger rule itself is left as it is: a rep ended by sleep after real work still needs an entry
   here. The lane was idle from 17:20 to 21:26.
+
+### §37 Follow-up arms: one `A1t` T3e rep ended by the run machine is excluded (2026-12-21, before any follow-up score)
+- **What happened.** The lid of the run machine was closed at 03:32 on 21 December (power log: "Clamshell Sleep") and
+  the charger was then removed, so the machine slept, with short maintenance wakes, until the lid was opened at 11:04.
+  Three `A1t` T3e reps ended in error. r03 and r04 did no work and were classed as infrastructure failures by the
+  ledger rule and are re-run (§22). `A1t_T3e_large_r02_20261221-030311` had done work first (22 turns, 231 s of API
+  time, 16547 s of wall time), and Claude Code gave no HTTP status, so the same rule classed it as a failure of the
+  arm and counted it toward the five valid reps.
+- **Its own final message names the cause.** "API Error: Can't reach the API server — check your internet or DNS
+  (ENOTFOUND)".
+- **Decision (author, 2026-12-21).** The rep is excluded through `results/exclusions.csv` as ended by the run
+  machine, on the same ground as the two T3a reps of §36. The decision rests on the final message of its transcript
+  and the power log only; no output file of the rep was opened and no follow-up run had been scored. `--until`
+  re-runs T3e for `A1t` up to five valid reps.
+- **Not excluded.** `A1t_T3b_blq_r05_20261221-000651` also ended in error (00:06 to 01:14, 84 turns): "Prompt is too
+  long · automatic compaction failed". The machine did not sleep between 22:30 and 03:32, so this is a failure of the
+  arm and stays a valid rep.
+- **Lane.** The lane ended at 10:28 with exit 75 and was idle until the machine was opened; `resume_lanes.sh` restarts it.
