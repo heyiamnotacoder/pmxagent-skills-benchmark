@@ -21,6 +21,10 @@ Distinct value sets: hashed on the seven scored parameters only, empty cells lef
 Descriptive, post hoc (logs/deviations.md §30): where each T1 arm's AUClast errors fall relative to subjects with a
 BLQ record after Tmax -> results/stats_blq.csv.
 Per-arm rows of the sensitivity analyses: results/stats_{sensitivity,posthoc,charorder}_arms.csv (read by paper/tables.py).
+Follow-up arms (post hoc; paper/SPEC.md "Follow-up arms"; logs/deviations.md §32): A1t, A1bt, A3n and A3r are left out of
+everything above. Their comparisons -> results/stats_followup.csv, per-arm rows with the runs whose /NCA call returned
+-> results/stats_followup_arms.csv, and every comparison touched by the two later scorer amendments, recomputed without
+them (`inputorder`: before §33; `exactid`: before §38) -> results/stats_followup_scorer.csv.
 Valid runs only (scores.csv already holds only those). Stdlib only.  Usage: stats.py [--b 10000] [--seed 20261116]
 """
 import argparse, csv, functools, glob, hashlib, itertools, math, os, random, statistics as st, sys
@@ -33,6 +37,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
 PAIRS = [("A2", "A1"), ("A3", "A1"), ("A3", "A2"), ("A4", "A3"), ("A0", "A3")]
 SECONDARY_PAIRS = [("A1b", "A1"), ("A2", "A1b"), ("A3", "A1b"), ("A4", "A1b")]   # pre-specified secondary arm (§21)
+FOLLOWUP_ARMS = ("A1t", "A1bt", "A3n", "A3r")
+FOLLOWUP_PAIRS = [("A3", "A1t"), ("A2", "A1t"), ("A4", "A1t"), ("A1t", "A1")]
+FOLLOWUP_T1_PAIRS = [("A1bt", "A1b"), ("A1bt", "A1t"), ("A3", "A1bt"), ("A3n", "A3"), ("A3n", "A1"), ("A3n", "A2")]
+SCORER_AMENDMENTS = [("inputorder", "overall_inputorder"), ("exactid", "overall_exactid")]   # §33, §38: score without it
 MARGIN = 1.0
 EXACT_MAX = 200_000
 
@@ -168,7 +176,7 @@ def posthoc_unscorable(rows, pairs, b, seed):
     return subset_stats(kept, dropped, pairs, b, seed, "posthoc", "n_dropped", all_arms=True)
 
 
-def with_replacements(rows, repl, pairs, b, seed):
+def with_replacements(rows, repl, pairs, b, seed, tag="charorder"):
     """Post-hoc upper bound (logs/deviations.md §29): rows are scores.csv dicts, `repl` {runid: overall} the scores of
     runs re-scored another way. Returns (arm stats, pair comparisons) for tasks and arms with a replaced run, and the
     pairs involving such an arm."""
@@ -180,7 +188,7 @@ def with_replacements(rows, repl, pairs, b, seed):
             continue
         acc[r["task"]][r["arm"]].append(v)
         hit[r["task"]][r["arm"]] += r["runid"] in repl
-    return subset_stats(acc, hit, pairs, b, seed, "charorder", "n_replaced", all_arms=False)
+    return subset_stats(acc, hit, pairs, b, seed, tag, "n_replaced", all_arms=False)
 
 
 def favourable_order_scores(rows):
@@ -196,6 +204,94 @@ def favourable_order_scores(rows):
         if alt > now:
             out[r["runid"]] = alt
     return out
+
+
+def followup_pairs(task):
+    """Follow-up comparisons of a task (paper/SPEC.md "Follow-up arms")."""
+    if task not in score_all.NCA_TASKS:
+        return []
+    return FOLLOWUP_PAIRS + (FOLLOWUP_T1_PAIRS if task == "T1_nca" else [])
+
+
+def original_rows(rows):
+    return [r for r in rows if r["arm"] not in FOLLOWUP_ARMS]
+
+
+def accuracies(rows):
+    """[(row, overall as a number)] of the scored rows."""
+    out = []
+    for r in rows:
+        try:
+            out.append((r, float(r["overall"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def followup(rows, vsets, b, seed):
+    """rows: every scores.csv dict; vsets {(task, arm): value-set hashes}. Returns (rows per follow-up arm, pair
+    comparisons), by arm as assigned. `nca_ok_runs` (runs with an answered /NCA call) and the means within those runs
+    and the rest are descriptive; empty for the Skills arms, which have no PMxAgent."""
+    acc, ok = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: ([], []))
+    for r, v in accuracies(rows):
+        acc[r["task"]][r["arm"]].append(v)
+        ok[r["task"], r["arm"]][int(float(r.get("pmxagent_nca_calls_ok") or 0)) < 1].append(v)
+    arms, pairs = [], []
+    for task in sorted(acc):
+        for arm in (a for a in FOLLOWUP_ARMS if a in acc[task]):
+            x, (used, rest) = acc[task][arm], ok[task, arm] if arm in ("A1t", "A1bt") else (None, None)
+            arms.append({"task": task, "arm": arm, "n": len(x), "mean": mean(x), "sd": st.stdev(x) if len(x) > 1 else 0.0,
+                         "min": min(x), "max": max(x), "distinct_value_sets": len(vsets.get((task, arm), ())) or "n/a",
+                         "nca_ok_runs": None if used is None else len(used),
+                         "mean_nca_ok": mean(used) if used else None, "mean_rest": mean(rest) if rest else None})
+        pairs += compare_pairs(acc[task], task, followup_pairs(task), b, seed, suffix="-followup")
+    return arms, pairs
+
+
+def alternative_scores(rows, column):
+    """{runid: score} of the runs whose score without a later scorer amendment (`column`) differs from `overall`."""
+    out = {}
+    for r, now in accuracies(rows):
+        try:
+            alt = float(r.get(column) or "nan")
+        except ValueError:
+            continue
+        if not math.isnan(alt) and alt != now:
+            out[r["runid"]] = alt
+    return out
+
+
+def drift(vsets, task="T1_nca"):
+    """A3r against A3 (§32): "same" if every run of both arms gives one shared value set, "n/a" if either is unknown."""
+    old, new = vsets.get((task, "A3")), vsets.get((task, "A3r"))
+    return "n/a" if not old or not new else "same" if old == new and len(new) == 1 else "differs"
+
+
+def followup_md(arms, pairs, alt, drift_result):
+    """The follow-up section of stats.md."""
+    head = ["| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |", "|---|---|---|---|---|---|"]
+    md = ["# Follow-up arms (post hoc)", "",
+          "Specified after every original score was known (paper/SPEC.md \"Follow-up arms\"; logs/deviations.md §32) and "
+          "reported beside the comparisons above, never instead of them. Every valid run counts in the arm it was "
+          "assigned to, whether or not it used a tool.", "",
+          "Drift check on T1 (`A3r` against `A3`): " + {
+              "same": "every run gives the same value set, so model and setup are treated as unchanged for T1.",
+              "differs": "the value sets differ, so every comparison of a follow-up arm with an original arm is confounded by time.",
+              "n/a": "not available (value sets need results/raw/)."}[drift_result], ""]
+    for task in dict.fromkeys(r["task"] for r in arms):
+        md += [f"## {task}: follow-up arms", "",
+               "| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |",
+               "|---|---|---|---|---|---|---|---|---|---|"]
+        md += [f"| {r['arm']} | {r['n']} | {fmt(r['mean'])} | {fmt(r['sd'])} | {fmt(r['min'])} | {fmt(r['max'])} | "
+               f"{r['distinct_value_sets']} | {fmt(r['nca_ok_runs'], 0)} | {fmt(r['mean_nca_ok'])} | {fmt(r['mean_rest'])} |"
+               for r in arms if r["task"] == task]
+        md += ["", *head] + [md_pair(r) for r in pairs if r["task"] == task] + [""]
+        for rule, what in (("inputorder", "before §33 (drug-only rows always read in input order)"),
+                           ("exactid", "before §38 (subject IDs with a prefix not read)")):
+            sel = [r for r in alt if r["task"] == task and r["rule"] == rule]
+            if sel:
+                md += [f"### {task}: scorer as it was {what}", "", *head] + [md_pair(r) for r in sel] + [""]
+    return md
 
 
 def post_tmax_blq_subjects(input_rows):
@@ -280,18 +376,15 @@ def main():
     ap.add_argument("--b", type=int, default=10_000)
     ap.add_argument("--seed", type=int, default=20261116)
     a = ap.parse_args()
-    rows = list(csv.DictReader(open(os.path.join(RES, "scores.csv"))))
+    all_rows = list(csv.DictReader(open(os.path.join(RES, "scores.csv"))))
     ledger = {r["runid"]: r for r in csv.DictReader(open(os.path.join(RES, "runs.csv")))}
     acc = defaultdict(lambda: defaultdict(list))
     by_regime = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     vsets = defaultdict(lambda: defaultdict(set))
     have_raw = defaultdict(lambda: defaultdict(bool))
     tpts = defaultdict(lambda: defaultdict(list))   # task -> arm -> terminal_point_breakdown per run with raw files
-    for r in rows:
-        try:
-            v = float(r["overall"])
-        except (KeyError, TypeError, ValueError):
-            continue
+    rows = original_rows(all_rows)
+    for r, v in accuracies(all_rows):
         acc[r["task"]][r["arm"]].append(v)
         by_regime[r["task"]][r["arm"]][regime(ledger.get(r["runid"], {}))].append(v)
         ref = nca_ref(r["task"]) if r["task"] in score_all.NCA_TASKS else None
@@ -302,6 +395,20 @@ def main():
             vsets[r["task"]][r["arm"]].add(value_set_hash(d))
             have_raw[r["task"]][r["arm"]] = True
             tpts[r["task"]][r["arm"]].append(sn.terminal_point_breakdown(d, ref))
+
+    vs = {(t, m): s for t in vsets for m, s in vsets[t].items()}
+    fu_arm, fu_pair = followup(all_rows, vs, a.b, a.seed)
+    fu_alt = []
+    for rule, column in SCORER_AMENDMENTS:
+        repl = alternative_scores(all_rows, column)
+        for task in sorted(acc):
+            _, alt = with_replacements([r for r in all_rows if r["task"] == task], repl,
+                                       PAIRS + SECONDARY_PAIRS + followup_pairs(task), a.b, a.seed, tag=rule)
+            fu_alt += [{"rule": rule, **r} for r in alt]
+    drift_result = drift(vs)
+    for by_arm in (*acc.values(), *by_regime.values()):   # the rest is the original arms only
+        for arm in FOLLOWUP_ARMS:
+            by_arm.pop(arm, None)
 
     out_arm, out_pair, out_sec = [], [], []
     for task in sorted(acc):
@@ -327,6 +434,9 @@ def main():
     write_csv("stats_blq.csv", blq_split(rows), ["task", "arm"])
     write_csv("stats_charorder.csv", co_pair, ["task", "comparison"])
     write_csv("stats_charorder_arms.csv", co_arm, ["task", "arm", "n", "n_replaced", "mean", "sd"])
+    write_csv("stats_followup.csv", fu_pair, ["task", "comparison"])
+    write_csv("stats_followup_arms.csv", fu_arm, ["task", "arm"])
+    write_csv("stats_followup_scorer.csv", fu_alt, ["rule", "task", "comparison"])
 
     md = ["# Pre-specified comparisons", "",
           f"Overall accuracy (paper metric, percentage points). Difference = mean(X) - mean(Y); 95% percentile "
@@ -383,6 +493,7 @@ def main():
             md += ["", "| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |", "|---|---|---|---|---|---|"]
             md += [md_pair(r) for r in co_pair if r["task"] == task]
             md.append("")
+    md += followup_md(fu_arm, fu_pair, fu_alt, drift_result) if fu_arm else []
     open(os.path.join(RES, "stats.md"), "w").write("\n".join(md))
     print("\n".join(md))
 

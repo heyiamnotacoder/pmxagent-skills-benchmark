@@ -142,5 +142,53 @@ class SecondaryPairs(unittest.TestCase):
         self.assertIn(("A3", "A1b"), stats.SECONDARY_PAIRS)
 
 
+class FollowUp(unittest.TestCase):
+    """Follow-up arms (paper/SPEC.md "Follow-up arms"; logs/deviations.md §32): own comparisons, never in the primary ones."""
+
+    def row(self, runid, arm, overall, task="T1_nca", **kw):
+        return {"runid": runid, "task": task, "arm": arm, "overall": overall, "note": "", **kw}
+
+    def test_pairs_are_the_specified_ones(self):
+        nca = {("A3", "A1t"), ("A2", "A1t"), ("A4", "A1t"), ("A1t", "A1")}
+        for task in ("T3a_messy", "T3b_blq", "T3c_units", "T3e_large"):
+            self.assertEqual(set(stats.followup_pairs(task)), nca)
+        self.assertEqual(set(stats.followup_pairs("T1_nca")),
+                         nca | {("A1bt", "A1b"), ("A1bt", "A1t"), ("A3", "A1bt"), ("A3n", "A3"), ("A3n", "A1"), ("A3n", "A2")})
+        self.assertEqual(stats.followup_pairs("T3d_oral"), [])
+
+    def test_original_rows_leave_out_every_follow_up_arm(self):
+        rows = [self.row(a, a, "98") for a in ("A0", "A1", "A1b", "A2", "A3", "A4", "A1t", "A1bt", "A3n", "A3r")]
+        self.assertEqual([r["arm"] for r in stats.original_rows(rows)], ["A0", "A1", "A1b", "A2", "A3", "A4"])
+
+    def test_every_valid_run_counts_as_assigned(self):
+        rows = [self.row("a", "A1t", "98", pmxagent_nca_calls_ok="1"), self.row("b", "A1t", "0", pmxagent_nca_calls_ok="0"),
+                self.row("c", "A1", "98"), self.row("d", "A1", "98")]
+        _, pairs = stats.followup(rows, {}, b=200, seed=1)
+        self.assertEqual([(r["comparison"], r["n_x"], r["n_y"], r["diff"]) for r in pairs], [("A1t - A1", 2, 2, -49.0)])
+
+    def test_tool_use_split_is_reported_per_arm(self):
+        rows = [self.row("a", "A1t", "98", pmxagent_nca_calls_ok="2"), self.row("b", "A1t", "96", pmxagent_nca_calls_ok="1"),
+                self.row("c", "A1t", "50", pmxagent_nca_calls_ok="0"), self.row("d", "A3n", "97"),
+                self.row("e", "A3", "98")]
+        arms, _ = stats.followup(rows, {("T1_nca", "A1t"): {"h1", "h2"}}, b=200, seed=1)
+        a1t, a3n = arms
+        self.assertEqual((a1t["arm"], a1t["n"], a1t["nca_ok_runs"], a1t["mean_nca_ok"], a1t["mean_rest"]), ("A1t", 3, 2, 97.0, 50.0))
+        self.assertEqual(a1t["distinct_value_sets"], 2)
+        self.assertEqual((a3n["arm"], a3n["nca_ok_runs"], a3n["mean_nca_ok"], a3n["mean_rest"]), ("A3n", None, None, None))   # no PMxAgent in a Skills arm
+        self.assertEqual(a3n["distinct_value_sets"], "n/a")
+
+    def test_alternative_scores_only_where_the_rule_changes_the_score(self):
+        rows = [self.row("a", "A1t", "98.35", overall_exactid="0.0"), self.row("b", "A1t", "98.35", overall_exactid=""),
+                self.row("c", "A1t", "98.35", overall_exactid="98.35"), self.row("d", "A1b", "16.5", overall_exactid="x")]
+        self.assertEqual(stats.alternative_scores(rows, "overall_exactid"), {"a": 0.0})
+
+    def test_drift_check_needs_both_arms_and_one_shared_value_set(self):
+        t = "T1_nca"
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h"}}), "same")
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h", "g"}}), "differs")
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}}), "n/a")
+        self.assertEqual(stats.drift({}), "n/a")
+
+
 if __name__ == "__main__":
     unittest.main()
