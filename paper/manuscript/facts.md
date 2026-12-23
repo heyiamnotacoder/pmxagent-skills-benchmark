@@ -8,20 +8,15 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 |---|---|---|
 | `\numToneAzeroAcc` | 93.21 | results/scores.csv → stats_arms.csv |
 | `\numToneAoneAcc` | 98.24 | results/scores.csv → stats_arms.csv |
-| `\numToneAoneN` | 10 | results/scores.csv → stats_arms.csv |
 | `\numToneAtwoAcc` | 98.65 | results/scores.csv → stats_arms.csv |
 | `\numToneAthreeAcc` | 98.64 | results/scores.csv → stats_arms.csv |
 | `\numToneAonePmxRuns` | 0 | results/scores.csv (pmxagent_tool_calls) |
 | `\numToneAonePmxKnown` | 10 | results/scores.csv (pmxagent_tool_calls) |
-| `\numToneAoneUnscorable` | (removed, deviations §29) | results/scores.csv → stats_arms.csv |
 | `\numToneAtwoVsAoneDiff` | +0.41 | results/stats.csv |
 | `\numToneAtwoVsAoneCI` | +0.35 to +0.50 | results/stats.csv |
-| `\numToneAoneAccPostHoc` | (removed, deviations §29) | results/stats_posthoc*.csv (post hoc, §17) |
-| `\numToneAtwoVsAonePostHocDiff` | (removed, deviations §29) | results/stats_posthoc*.csv (post hoc, §17) |
-| `\numToneAtwoVsAonePostHocCI` | (removed, deviations §29) | results/stats_posthoc*.csv (post hoc, §17) |
-| `\numToneAonebAcc` | 79.95 | results/scores.csv → stats_arms.csv |
-| `\numToneAonebVsAoneSecondaryDiff` | $-$18.28 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAonebVsAoneSecondaryCI` | $-$41.62 to $-$1.16 | results/stats_secondary.csv (post hoc, §21) |
+| `\numToneAonebAcc` | 96.30 | results/scores.csv → stats_arms.csv |
+| `\numToneAonebVsAoneSecondaryDiff` | $-$1.93 | results/stats_secondary.csv (post hoc, §21) |
+| `\numToneAonebVsAoneSecondaryCI` | $-$4.68 to +0.06 | results/stats_secondary.csv (post hoc, §21) |
 | `\numToneAoneCost` | 0.73 | results/runs.csv (valid runs) |
 | `\numToneAthreeCost` | 0.20 | results/runs.csv (valid runs) |
 | `\numToneAfourCost` | 0.09 | results/runs.csv (valid runs) |
@@ -39,8 +34,6 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAoneAccIsolated` | 98.26 | results/stats_sensitivity*.csv (§15) |
 | `\numToneAoneAccUser` | 98.19 | results/stats_sensitivity*.csv (§15) |
 | `\numToneAoneNUser` | 3 | results/stats_sensitivity*.csv (§15) |
-| `\numToneAtwoVsAoneUserDiff` | +0.47 | results/stats_sensitivity*.csv (§15) |
-| `\numToneAtwoVsAoneUserCI` | +0.34 to +0.67 | results/stats_sensitivity*.csv (§15) |
 | `\numToneAthreeVsAtwoDiff` | $-$0.01 | results/stats.csv |
 | `\numToneAthreeVsAtwoCI` | $-$0.05 to +0.03 | results/stats.csv |
 | `\numToneAfourVsAthreeDiff` | +0.00 | results/stats.csv |
@@ -63,25 +56,13 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAzeroLzErrDiffer` | 3{,}960 | results/stats_arms.csv |
 | `\numToneAzeroLzErrNone` | 0 | results/stats_arms.csv |
 | `\numToneAzeroLzErrMatch` | 984 | results/stats_arms.csv |
-| `\numToneAonebLzErr` | 6{,}265 | results/stats_arms.csv |
-| `\numToneAonebLzErrMatch` | 1{,}241 | results/stats_arms.csv |
-| `\numToneAonebAccSD` | 33.67 | results/scores.csv → stats_arms.csv |
-| `\numToneAonebN` | 10 | results/scores.csv → stats_arms.csv |
+| `\numToneAonebAccSD` | 4.19 | results/scores.csv → stats_arms.csv |
 | `\numToneAonebPmxRuns` | 5 | results/scores.csv (pmxagent_tool_calls) |
 | `\numToneAonebPmxKnown` | 10 | results/scores.csv (pmxagent_tool_calls) |
-| `\numToneAonebUnscorable` | (removed, deviations §29) | results/scores.csv → stats_arms.csv |
-| `\numToneAonebAccPostHoc` | (removed, deviations §29) | results/stats_posthoc*.csv (post hoc, §17) |
-| `\numToneAtwoVsAonebSecondaryDiff` | +18.70 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAtwoVsAonebSecondaryCI` | +1.55 to +42.06 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAthreeVsAonebSecondaryDiff` | +18.69 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAthreeVsAonebSecondaryCI` | +1.53 to +42.06 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAfourVsAonebSecondaryDiff` | +18.69 | results/stats_secondary.csv (post hoc, §21) |
-| `\numToneAfourVsAonebSecondaryCI` | +1.53 to +41.28 | results/stats_secondary.csv (post hoc, §21) |
+| `\numToneAthreeVsAonebSecondaryDiff` | +2.34 | results/stats_secondary.csv (post hoc, §21) |
+| `\numToneAthreeVsAonebSecondaryCI` | +0.35 to +4.90 | results/stats_secondary.csv (post hoc, §21) |
 | `\numToneAthreeAccSD` | 0.00 | results/scores.csv → stats_arms.csv |
-| `\numToneAfourAccSD` | 0.00 | results/scores.csv → stats_arms.csv |
-| `\numToneAfourN` | 10 | results/scores.csv → stats_arms.csv |
 | `\numToneAthreeDistinct` | 1 | results/stats_arms.csv / summary.csv |
-| `\numToneAfourDistinct` | 1 | results/stats_arms.csv / summary.csv |
 | `\numToneAthreeDistinctFiles` | 5 | results/stats_arms.csv / summary.csv |
 | `\numToneAfourDistinctFiles` | 4 | results/stats_arms.csv / summary.csv |
 | `\numToneAzeroDistinct` | 4 | results/stats_arms.csv / summary.csv |
@@ -131,20 +112,50 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numInfraPmxagentPort` | 2 | results/infra.csv (harness/count_infra.py) |
 | `\numInfraSkillsService` | 0 | results/infra.csv (harness/count_infra.py) |
 | `\numInfraSkillsPort` | 0 | results/infra.csv (harness/count_infra.py) |
-| `\numInfraPmxagentSetup` | 4 | results/infra.csv (harness/count_infra.py) |
-| `\numInfraSkillsSetup` | 3 | results/infra.csv (harness/count_infra.py) |
 | `\numInfraPmxagentLines` | 7{,}289 | results/infra.csv (harness/count_infra.py) |
-| `\numInfraPmxagentTool` | 3{,}920 | results/infra.csv (harness/count_infra.py) |
 | `\numInfraPmxagentServing` | 1{,}000 | results/infra.csv (harness/count_infra.py) |
 | `\numInfraSkillsLines` | 1{,}156 | results/infra.csv (harness/count_infra.py) |
-| `\numInfraSkillsTool` | 634 | results/infra.csv (harness/count_infra.py) |
 | `\numTthreecAfourLzErrMatch` | 690 | results/stats_arms.csv |
 | `\numTthreecAfourLzErr` | 810 | results/stats_arms.csv |
 | `\numTthreeaAfourLzErr` | 523 | results/stats_arms.csv |
 | `\numTthreeaAfourLzErrMatch` | 133 | results/stats_arms.csv |
 | `\numTtwoRuns` | 50 | results/scores.csv (T2 rows) via tables.t2_case |
+| `\numComparisons` | 34 | results/ via paper/tables.py |
+| `\numToneAoneDrugOnly` | 3 | results/ via paper/tables.py |
+| `\numToneAoneRowOrder` | 2 | results/ via paper/tables.py |
+| `\numToneAthreeDrugOnly` | 5 | results/ via paper/tables.py |
+| `\numToneAfourDrugOnly` | 2 | results/ via paper/tables.py |
+| `\numToneAthreeVsAoneDiff` | +0.41 | results/stats.csv |
+| `\numToneAthreeVsAoneCI` | +0.35 to +0.48 | results/stats.csv |
+| `\numToneAoneAccVone` | 78.58 | results/scorer_v1/ (§29) |
+| `\numToneAtwoVsAoneVoneDiff` | +20.08 | results/scorer_v1/ (§29) |
+| `\numToneAtwoVsAoneVoneCI` | +0.40 to +49.52 | results/scorer_v1/ (§29) |
+| `\numToneAzeroBlqErrIn` | 1{,}002 | results/stats_blq.csv (§30) |
+| `\numToneAzeroBlqErr` | 1{,}056 | results/stats_blq.csv (§30) |
+| `\numToneBlqSubjects` | 220 | results/stats_blq.csv (§30) |
+| `\numToneAzeroBlqRunsAll` | 7 | results/stats_blq.csv (§30) |
+| `\numToneAzeroBlqRunsErr` | 10 | results/stats_blq.csv (§30) |
+| `\numToneAtwoBlqErr` | 16 | results/stats_blq.csv (§30) |
+| `\numToneAthreeBlqErr` | 0 | results/stats_blq.csv (§30) |
+| `\numToneAonebAccPmxUsed` | 94.32 | results/ via paper/tables.py |
+| `\numToneAonebAccPmxNotUsed` | 98.29 | results/ via paper/tables.py |
+| `\numToneAonebInputorderN` | 2 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebRowOrder` | 3 | results/ via paper/tables.py |
+| `\numToneAonebAccInputorder` | 79.95 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebAccPmxUsedInputorder` | 94.32 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebAccPmxNotUsedInputorder` | 65.59 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAthreeVsAonebInputorderDiff` | +18.69 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAthreeVsAonebInputorderCI` | +1.53 to +42.09 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebAccVone` | 59.27 | results/scorer_v1/ (§29) |
+| `\numTthreebAthreeVsAoneVoneDiff` | +4.55 | results/scorer_v1/ (§29) |
+| `\numToneAonebVsAoneInputorderDiff` | $-$18.28 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebVsAoneInputorderCI` | $-$41.65 to $-$1.56 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneFirstDate` | 28 September 2026 | results/ via paper/tables.py |
+| `\numToneLastDate` | 21 November 2026 | results/ via paper/tables.py |
+| `\numTtwoFirstDate` | 16 November 2026 | results/ via paper/tables.py |
+| `\numTthreeaLastDate` | 22 November 2026 | results/ via paper/tables.py |
 
-Macros used: 137. Undefined: none.
+Macros used: 148. Undefined: none.
 
 ## Design facts typed in the text
 
