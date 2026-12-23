@@ -84,6 +84,37 @@ class FollowUp(unittest.TestCase):
         self.assertFalse(any("AccNcaRest" in m for m in got))   # no run without an answered call
 
 
+class Verdict(unittest.TestCase):
+    """A zero-width interval is an observed tie or a fixed difference, never "equivalent" (issue #54)."""
+
+    def test_verdicts(self):
+        row = lambda d, lo, hi, eq: {"diff": d, "ci_lo": lo, "ci_hi": hi, "equivalent_1pp": eq}
+        self.assertEqual(tables.verdict(row("0.4", "0.3", "0.5", "True")), "yes")
+        self.assertEqual(tables.verdict(row("5.4", "0.3", "9.5", "False")), "no")
+        self.assertEqual(tables.verdict(row("0.0", "0.0", "0.0", "True")), "observed tie")
+        self.assertEqual(tables.verdict(row("-13.2", "-13.2", "-13.2", "False")), "fixed difference")
+        self.assertEqual(tables.verdict(row("1e-15", "0.0", "1e-15", "True")), "observed tie")   # float noise
+
+    def test_half_point_margin(self):
+        row = lambda lo, hi: {"ci_lo": lo, "ci_hi": hi, "equivalent_1pp": "True"}
+        self.assertEqual(tables.margin_counts([row("0.3", "0.5005"), row("0.1", "0.4"), row("0.0", "0.0"),
+                                               {"ci_lo": "0", "ci_hi": "9", "equivalent_1pp": "False"}]), (2, 1))
+
+
+class AllLambdaZErrors(unittest.TestCase):
+    """Lambda-z errors of every run, also those without a recognised terminal-point count (issue #55)."""
+
+    def test_total_from_the_per_parameter_scores(self):
+        full = dict.fromkeys(("AUCINF_obs_pct", "HL_pct", "CL_pct", "Vz_pct"), "100.0")
+        self.assertEqual(tables.lz_errors_all([{**full, "HL_pct": "98.0"}, {**full, "Vz_pct": "99.0"}], 200), 6)
+
+
+class SharedValueSets(unittest.TestCase):
+    def test_runs_that_give_another_arms_most_common_set(self):
+        self.assertEqual(tables.same_as_modal(["a", "b", "a", ""], ["a", "a", "b"]), 2)
+        self.assertEqual(tables.same_as_modal(["a"], []), 0)
+
+
 class NumbersFile(unittest.TestCase):
     def test_no_macro_is_defined_twice(self):
         import re
