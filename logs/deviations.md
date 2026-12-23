@@ -804,9 +804,11 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4โ€
   these zeros measured a label and not the analysis. This departs from ยง32 ("the current scorer, unchanged") and is
   reported as post hoc. New rule, the same in every arm and task (`scoring/score_nca.py` `prefixed_subject`): an ID
   that ends in `<drug>_<n>`, on a row whose DRUG is that same drug, is that subject. Only the ID text is used, never a
-  value or a score. A row with the plain ID wins, and two different IDs for one subject are ambiguous and stay missing.
+  value or a score. A subject that also has rows under its plain ID keeps those, and two different IDs for one subject
+  are ambiguous and stay missing.
 - **Both numbers are kept.** Runs whose score rests on this rule carry the note `subject IDs matched after a prefix`, and
-  `overall_exactid` holds the score without it.
+  `overall_exactid` holds the score without it. (A run also matched by row order keeps the row-order note; no such run
+  exists.)
 
   | T1 arm | Mean without the rule | Mean with the rule |
   |---|---|---|
@@ -824,4 +826,9 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4โ€
   `--blq-rule zero-before-tmax-missing-after`, which the derived options table still lists, and got `A3`'s values.
 - **Not in this entry.** The two original runs that ยง33 changes (`A1b` r04, r10) keep their ยง29 scores in
   `results/scores.csv` until the statistics and the manuscript are regenerated together (S20/S21).
-- **Tests first.** `scoring/tests/test_scoring.py` `PrefixedSubjectIds`; the test of the new behaviour was seen failing.
+- **Scope.** The reason above (the prompt does not say how to write IDs) holds for T1; the T3a, T3b, T3c and T3e prompts
+  do give the ID format. The rule is applied there too, for one rule in every task; no T3 run is affected.
+- **Correction after code review (same day).** As first merged, a row of `PK_1cmt_des` with an ID ending in `PK_1cmt_4`
+  would have been read as `PK_1cmt_4` (drug names that extend another), and ambiguity was judged per parameter instead
+  of per subject. Both are fixed as described above. No run had such rows: re-scoring all runs changed no score.
+- **Tests first.** `scoring/tests/test_scoring.py` `PrefixedSubjectIds`; the tests of new behaviour were seen failing.
