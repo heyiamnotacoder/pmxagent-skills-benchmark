@@ -1,0 +1,12 @@
+{
+ "task": "T3e_large",
+ "request": "POST /NCA data_file=nca_large.csv",
+ "input_sha256": "9d52e2adc39561d7c6c9cca8d138bbad5d1284860c2296ac523504fcbbdfd8c6",
+ "limit_min": 90,
+ "finished": true,
+ "http_status": 500,
+ "seconds": 56.0,
+ "response_bytes": 84,
+ "error": "",
+ "written_by_pmxagent": []
+}

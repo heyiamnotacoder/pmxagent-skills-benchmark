@@ -1,0 +1,12 @@
+{
+ "task": "T3b_blq",
+ "request": "POST /NCA data_file=nca_blq.csv",
+ "input_sha256": "95326ef4c75bef6ad3003fe05b3d4f09d7fa63bc310a6e1a79a0ab12cc034914",
+ "limit_min": 90,
+ "finished": true,
+ "http_status": 200,
+ "seconds": 145.0,
+ "response_bytes": 427076,
+ "error": "",
+ "written_by_pmxagent": []
+}

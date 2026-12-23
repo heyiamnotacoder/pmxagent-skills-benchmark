@@ -1,0 +1,12 @@
+{
+ "task": "T1_nca",
+ "request": "POST /NCA data_file=nca_benchmark.csv",
+ "input_sha256": "e518d63942a74bd428a8bb5e4eb0e5b8107646eeefbf62bc5971edb9e650b5cf",
+ "limit_min": 90,
+ "finished": true,
+ "http_status": 200,
+ "seconds": 402.1,
+ "response_bytes": 1177593,
+ "error": "",
+ "written_by_pmxagent": []
+}
