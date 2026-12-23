@@ -125,19 +125,35 @@ def input_cmax_tmax(path):
     return out
 
 
-def to_table(rows, order=None):
+def prefixed_subject(sid, subjects):
+    """The subject key `<drug>_<n>` that an ID read as `<drug>_<prefix>_<drug>_<n>` names (a DRUG column beside a
+    subject column that repeats the drug after a prefix, as in PMxAgent's `Zhong_2026_abatacept_1`), or None. Only the
+    ID text is used; the drug before and after the prefix must agree (logs/deviations.md §38)."""
+    parts = sid.split("_")
+    keys = ("_".join(parts[i:]) for i in range(1, len(parts) - 1))   # longest first
+    return next((k for k in keys if k in subjects and sid.startswith(k.rsplit("_", 1)[0] + "_")), None)
+
+
+def to_table(rows, order=None, prefixed=True):
     """{(subject, parameter): value} from (id, parameter, value) rows. With `order` (subject_order of the reference),
     rows whose id is a drug name rather than a subject are matched by row order, the same rule for every arm
     (logs/deviations.md §29): within a drug and parameter the k-th row is the drug's k-th subject, but only when the
     number of rows equals the drug's number of subjects; otherwise that drug and parameter stay missing.
-    Returns (table, n_matched_by_row_order)."""
+    `prefixed`: IDs that name a subject after a prefix are read as that subject (`prefixed_subject`), unless the
+    subject also has a row of its own or two IDs name it. Returns (table, n_matched_by_row_order)."""
     subjects = {s for ss in (order or {}).values() for s in ss}
-    out, groups = {}, defaultdict(list)
+    out, groups, named = {}, defaultdict(list), defaultdict(dict)
     for s, p, v in rows:
         if order and s not in subjects and s in order:
             groups[(s, p)].append(v)
         else:
             out[(s, p)] = v
+            key = prefixed_subject(s, subjects) if prefixed and s not in subjects else None
+            if key:
+                named[(key, p)][s] = v
+    for k, by_id in named.items():
+        if len(by_id) == 1:
+            out.setdefault(k, *by_id.values())
     matched = 0
     for (drug, p), vs in groups.items():
         if len(vs) == len(order[drug]):

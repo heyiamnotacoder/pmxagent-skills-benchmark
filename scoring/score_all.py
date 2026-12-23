@@ -64,10 +64,10 @@ def read_any(path):
     return out
 
 
-def load_any(path, order=None):
+def load_any(path, order=None, prefixed=True):
     """{(subject, parameter): value} from a results file; `order` (score_nca.subject_order of the reference) turns on
-    row-order matching of drug-only rows (logs/deviations.md §29)."""
-    return sn.to_table(read_any(path), order)[0]
+    row-order matching of drug-only rows (logs/deviations.md §29); `prefixed` reads subject IDs with a prefix (§38)."""
+    return sn.to_table(read_any(path), order, prefixed)[0]
 
 
 def load_scored(run_dir, scored_file, ref, subject_order="input"):
@@ -78,7 +78,7 @@ def load_scored(run_dir, scored_file, ref, subject_order="input"):
     return load_any(p, order) if scored_file and os.path.exists(p) else None
 
 
-def pick_individual(run_dir, ref, order=None):
+def pick_individual(run_dir, ref, order=None, prefixed=True):
     """(file, coverage, matched_by_row_order, any_drug_only_file) for the CSV that covers most reference (subject,
     parameter) keys, never
     chosen by accuracy. Coverage counts rows matched by row order (§29; `order` defaults to the reference's); at equal
@@ -89,7 +89,7 @@ def pick_individual(run_dir, ref, order=None):
     cands += sorted(glob.glob(os.path.join(run_dir, "pmxagent_data", "**", "*.csv"), recursive=True))
     refkeys = set(ref)
     for c in cands:
-        table, matched = sn.to_table(read_any(c), order)
+        table, matched = sn.to_table(read_any(c), order, prefixed)
         any_matched = any_matched or matched > 0
         key = (len(refkeys.intersection(table)), -matched)
         if key[0] and key > best_key:
@@ -99,6 +99,7 @@ def pick_individual(run_dir, ref, order=None):
 
 UNSCORABLE = "no scorable individual file"   # scores.csv `note` of a completed NCA run with nothing to score
 ROW_ORDER = "subjects matched by row order"   # scores.csv `note` of a run scored on a drug-only file (§29)
+PREFIXED = "subject IDs matched after a prefix"   # scores.csv `note` of a run whose score rests on §38
 DIGITS = 6   # run scores are stored at this precision and rounded only for display (peer review S10; §29)
 
 
@@ -123,6 +124,15 @@ def order_agreement(table, truth):
 
 
 def score_nca_dir(run_dir, ref, truth=None):
+    """The run's scores.csv fields, reading subject IDs with a prefix (§38). Where that changes the score, the note
+    says so and `overall_exactid` keeps the score without it."""
+    row, exact = (_score_ordered(run_dir, ref, truth, prefixed) for prefixed in (True, False))
+    if row["overall"] == exact["overall"]:
+        return row
+    return {**row, "note": row.get("note") or PREFIXED, "overall_exactid": exact["overall"]}
+
+
+def _score_ordered(run_dir, ref, truth, prefixed):
     """Score the run's best-covering individual file. With none (nothing maps to a subject, even by row order), score
     an empty table with the same metric: every parameter and `overall` are 0, since a completed run counts whatever
     its score (paper/SPEC.md; logs/deviations.md §17).
@@ -132,24 +142,24 @@ def score_nca_dir(run_dir, ref, truth=None):
     than input order does, else input order; the reference plays no part in the choice (§32). Without `truth` the
     order is input order. `overall_inputorder` keeps the §29 score and `overall_charorder` the character-order score
     (stats.py's post hoc upper bound)."""
-    row, by_order = _score_nca(run_dir, ref, sn.subject_order(ref))
+    row, by_order = _score_nca(run_dir, ref, sn.subject_order(ref), prefixed)
     if not by_order:
         return row
     orders = {"input": sn.subject_order(ref), "character": sn.subject_order(ref, character=True)}
-    rows = {"input": row, "character": _score_nca(run_dir, ref, orders["character"])[0]}
+    rows = {"input": row, "character": _score_nca(run_dir, ref, orders["character"], prefixed)[0]}
     chosen = "input"
     if truth:
-        agree = {k: order_agreement(load_any(os.path.join(run_dir, rows[k]["scored_file"]), orders[k]), truth)
+        agree = {k: order_agreement(load_any(os.path.join(run_dir, rows[k]["scored_file"]), orders[k], prefixed), truth)
                  if rows[k]["scored_file"] else 0 for k in orders}
         chosen = "character" if agree["character"] > agree["input"] else "input"
     return {**rows[chosen], "note": ROW_ORDER, "subject_order": chosen,
             "overall_inputorder": rows["input"]["overall"], "overall_charorder": rows["character"]["overall"]}
 
 
-def _score_nca(run_dir, ref, order):
+def _score_nca(run_dir, ref, order, prefixed):
     """(scores.csv fields, scored by row order?) for one run with drug-only rows matched in `order`."""
-    f, cov, by_order, drug_only = pick_individual(run_dir, ref, order)
-    r = sn.score(load_any(f, order) if f else {}, ref)
+    f, cov, by_order, drug_only = pick_individual(run_dir, ref, order, prefixed)
+    r = sn.score(load_any(f, order, prefixed) if f else {}, ref)
     row = {"scored_file": os.path.relpath(f, run_dir) if f else "", "coverage_pct": round(100 * cov, 2),
            "overall": round(r["overall"], DIGITS), "npts_match_pct": round(r["terminal_points_match_pct"], DIGITS)}
     row.update({f"{p}_pct": round(r[p]["correct_pct"], DIGITS) for p in sn.PARAMS})
