@@ -874,3 +874,17 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   bundle need the run machine and are still to be done; the manuscript is drafted first and is not final before them.
 - **Tests first.** `scoring/tests/test_stats.py` `FollowUp`, `RunValuesFallback`; `test_tables.py`, `test_readme_results.py`
   `FollowUp`.
+
+### §40 Manuscript: follow-up section and the fixes of issues #49–#57 (2026-12-23, draft for the author; slice S21)
+- **Follow-up section** as §32 asks (post hoc, own section, wording rule C6). The title is kept: 8 of 10 `A1t` T1 runs
+  got an answer from PMxAgent's NCA tool. "Skills matched" is written for T1 only.
+- **#49** Both orderings of the `A1b` tool-use split are reported (§39). Whether the order found from Cmax and Tmax also
+  holds for the other five parameters rests on their agreement with the reference; generation code was not read.
+- **#54** A zero-width interval is printed as "observed tie" or "fixed difference" (`paper/tables.py` `verdict`).
+- **#55** Errors of all T1 runs are given (A0 6,236, A1 1,672, A2 1,384), and those in runs without a recognised
+  terminal-point count are named as unclassified. The four extra column names need the raw files and are not added.
+- **#52** Precision is stated wherever value sets are compared. The full-precision counts need the raw files and are not added.
+- **#53, #50, #51, #56, #57** Wording: T1 comparisons are retrospective; A2 wrote Python; errors cluster, no split of the
+  gain; the margin has no clinical derivation, ±0.5 point is added beside it (post hoc).
+- **Left for the author:** the account of the `A1t` T3 runs without a file, the margin rationale, and two red "TO DO" marks
+  (isolation audit of the 55 runs; Zenodo version 4) that make `paper/check_biorxiv.py` refuse the PDF until resolved.

@@ -154,9 +154,77 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneLastDate` | 21 November 2026 | results/ via paper/tables.py |
 | `\numTtwoFirstDate` | 16 November 2026 | results/ via paper/tables.py |
 | `\numTthreeaLastDate` | 22 November 2026 | results/ via paper/tables.py |
-| `\numToneAonebDistinct` | 4 | results/ via paper/tables.py |
+| `\numToneAonetNcaOkRuns` | 8 | results/stats_followup*.csv (§32) |
+| `\numToneAonetN` | 10 | results/stats_followup*.csv (§32) |
+| `\numToneAonetAcc` | 98.34 | results/stats_followup*.csv (§32) |
+| `\numToneAthreeVsAonetDiff` | +0.30 | results/stats_followup*.csv (§32) |
+| `\numToneAthreeVsAonetCI` | +0.29 to +0.32 | results/stats_followup*.csv (§32) |
+| `\numToneAonetAccExactid` | 49.16 | results/stats_followup_scorer*.csv (§39) |
+| `\numFollowupTthreeNoFile` | 5 | results/stats_followup*.csv (§32) |
+| `\numFollowupTthreeRuns` | 20 | results/stats_followup*.csv (§32) |
+| `\numToneAonetCost` | 0.48 | results/stats_followup*.csv (§32) |
+| `\numFollowupRuns` | 55 | results/stats_followup*.csv (§32) |
+| `\numFollowupFirstDate` | 20 December 2026 | results/stats_followup*.csv (§32) |
+| `\numFollowupLastDate` | 21 December 2026 | results/stats_followup*.csv (§32) |
+| `\numExcluded` | 44 | results/ via paper/tables.py |
+| `\numExcludedCompleted` | 16 | results/ via paper/tables.py |
+| `\numFollowupComparisons` | 26 | results/stats_followup*.csv (§32) |
+| `\numMarginMet` | 7 | results/ via paper/tables.py |
+| `\numHalfMarginMet` | 5 | results/ via paper/tables.py |
+| `\numToneAtwoVsAoneUserDiff` | +0.47 | results/stats.csv |
+| `\numToneAtwoVsAoneIsolatedDiff` | +0.39 | results/stats.csv |
+| `\numToneAthreeVsAoneUserDiff` | +0.46 | results/stats.csv |
+| `\numToneAthreeVsAoneIsolatedDiff` | +0.38 | results/stats.csv |
+| `\numToneAthreerN` | 5 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtNcaOkRuns` | 8 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtN` | 10 | results/stats_followup*.csv (§32) |
+| `\numToneAonetAccNcaOk` | 98.35 | results/stats_followup*.csv (§32) |
+| `\numToneAonetAccNcaRest` | 98.29 | results/stats_followup*.csv (§32) |
+| `\numToneAtwoVsAonetDiff` | +0.31 | results/stats_followup*.csv (§32) |
+| `\numToneAtwoVsAonetCI` | +0.27 to +0.35 | results/stats_followup*.csv (§32) |
+| `\numToneAonetNcaOkDistinct` | 1 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtAcc` | 98.03 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtAccMin` | 95.29 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtAccMax` | 98.35 | results/stats_followup*.csv (§32) |
+| `\numToneAonebtDistinct` | 3 | results/stats_followup*.csv (§32) |
+| `\numToneAthreeVsAonebtDiff` | +0.61 | results/stats_followup*.csv (§32) |
+| `\numToneAthreeVsAonebtCI` | +0.29 to +1.22 | results/stats_followup*.csv (§32) |
+| `\numToneAonetWall` | 8.9 | results/stats_followup*.csv (§32) |
+| `\numToneAthreeWall` | 1.2 | results/ via paper/tables.py |
+| `\numToneAonetExactidN` | 5 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAonebtExactidN` | 2 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAthreeVsAonetExactidDiff` | +49.48 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAthreeVsAonetExactidCI` | +19.98 to +78.98 | results/stats_followup_scorer*.csv (§39) |
+| `\numToneAthreenVsAthreeDiff` | $-$0.14 | results/stats_followup*.csv (§32) |
+| `\numToneAthreenVsAthreeCI` | $-$0.24 to $-$0.03 | results/stats_followup*.csv (§32) |
+| `\numToneAthreenSameAsAthree` | 6 | results/stats_followup*.csv (§32) |
+| `\numToneAthreenN` | 10 | results/stats_followup*.csv (§32) |
+| `\numToneAthreenSameAsAone` | 4 | results/stats_followup*.csv (§32) |
+| `\numTthreeaAonetNoFile` | 1 | results/stats_followup*.csv (§32) |
+| `\numTthreebAonetNoFile` | 3 | results/stats_followup*.csv (§32) |
+| `\numTthreeeAonetNoFile` | 1 | results/stats_followup*.csv (§32) |
+| `\numTthreeaAonetAcc` | 75.97 | results/stats_followup*.csv (§32) |
+| `\numTthreebAonetAcc` | 38.75 | results/stats_followup*.csv (§32) |
+| `\numTthreeeAonetAcc` | 78.68 | results/stats_followup*.csv (§32) |
+| `\numTthreeaAthreeVsAonetCI` | +0.05 to +62.13 | results/stats_followup*.csv (§32) |
+| `\numTthreebAthreeVsAonetCI` | +19.70 to +97.43 | results/stats_followup*.csv (§32) |
+| `\numTthreeeAthreeVsAonetCI` | +0.29 to +59.30 | results/stats_followup*.csv (§32) |
+| `\numTthreecAonetAcc` | 97.63 | results/stats_followup*.csv (§32) |
+| `\numTthreecAthreeVsAonetDiff` | +1.05 | results/stats_followup*.csv (§32) |
+| `\numTthreecAthreeVsAonetCI` | +0.00 to +3.16 | results/stats_followup*.csv (§32) |
+| `\numTthreeeAonetDistinct` | 1 | results/stats_followup*.csv (§32) |
+| `\numToneAzeroLzErrAll` | 6{,}236 | results/ via paper/tables.py |
+| `\numToneAoneLzErrAll` | 1{,}672 | results/ via paper/tables.py |
+| `\numToneAtwoLzErrAll` | 1{,}384 | results/ via paper/tables.py |
+| `\numToneAthreeLzErrAll` | 1{,}420 | results/ via paper/tables.py |
+| `\numToneAfourLzErrAll` | 1{,}420 | results/ via paper/tables.py |
+| `\numToneAzeroLzErrUncounted` | 1{,}292 | results/ via paper/tables.py |
+| `\numToneAoneLzErrUncounted` | 163 | results/ via paper/tables.py |
+| `\numToneAtwoLzErrUncounted` | 136 | results/ via paper/tables.py |
+| `\numToneAthreeLzErrUncounted` | 0 | results/ via paper/tables.py |
+| `\numToneAfourLzErrUncounted` | 0 | results/ via paper/tables.py |
 
-Macros used: 149. Undefined: none.
+Macros used: 217. Undefined: none.
 
 ## Design facts typed in the text
 
@@ -183,6 +251,9 @@ Macros used: 149. Undefined: none.
 | T2 | 60 subjects, IV 10/30/100 mg, 2-CM, 30% BSV, response 0.1/0.5/0.9 | `tasks/T2_case/prompt.md` |
 | A1 T1 runs 1–3 → 4–10 gap | 53 days (28 Sep → 20 Nov 2026) | `results/runs.csv` runids |
 | A1b gap after A0/A2–A4 T1 runs | 54 days (28 Sep → 21 Nov 2026) | `results/runs.csv` runids |
+| Follow-up T3 runs without a file: 4 ended with sub-agents pending, 1 out of context; no A1 T3 run used a sub-agent | transcripts, read on the run machine | `logs/deviations.md` §38 |
+| Direct `/NCA` call on the T1 file | 402 s; refuses more than 5,000 subjects | `results/nca_direct/`; deviations §34 |
+| Language of T1 code | A2: Python in all ten runs; A1: R with PKNCA | deviations §21, §32 |
 
 ## Conflicts for the user
 1. **Time gaps.** The draft says A1 runs 4–10 came "about seven weeks" after runs 1–3 and A1b "about eight weeks" after the other arms. The ledger gives 53 and 54 days (7.6 and 7.7 weeks), so the two phrases describe nearly the same gap. Proposed: "about eight weeks" for both. The same phrase in `paper/SPEC.md` would change with it.
