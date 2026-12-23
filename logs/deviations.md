@@ -859,6 +859,15 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   with the runs that had an answered `/NCA` call) and `stats_followup_scorer{,_arms}.csv` (every comparison touched by
   §33 or §38, scored without that rule). Added here, not in §32: the last two files. `A1t`, `A1bt`, `A3n` and `A3r` enter
   none of the original outputs.
+- **Value sets of runs with prefixed IDs corrected (found in review).** For the 7 runs read through the §38 rule, the scored
+  table kept each value under its raw ID as well as under the subject, so the hash depended on the label and the same
+  numbers counted as different sets. `scoring/score_nca.py` `to_table` now moves the row instead of copying it; no score
+  changes. The raw files are not on this machine, so the 7 hashes in `results/run_values.csv` were corrected from the
+  committed answer of the direct `/NCA` call (`results/nca_direct/T1_nca/`): under the raw labels of these runs its
+  values reproduce the old hashes exactly, and under plain subject IDs they give the hash now stored
+  (`scoring/tests/test_stats.py` `DirectNcaAnswer`). `scoring/run_values.py` is to be run again on the run machine as a
+  check. `A1t` has 2 value sets, not 3, and `A1bt` 3, not 5. All 8 `A1t` runs with an answered `/NCA` call, and 7 of 8
+  in `A1bt`, hold the values of the direct call.
 - **Drift check.** All 5 `A3r` runs give the one value set of the 10 `A3` runs, so T1 comparisons across dates are not
   labelled as confounded. There is no such check for T3 (§38).
 - **Order of work.** §32 puts the evidence bundle (v4) before the manuscript. The isolation audit of the 55 runs and the

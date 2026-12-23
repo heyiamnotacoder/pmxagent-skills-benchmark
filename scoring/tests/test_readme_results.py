@@ -57,14 +57,14 @@ class Render(unittest.TestCase):
 class FollowUp(unittest.TestCase):
     def test_follow_up_arms_have_their_own_table(self):
         fu = [{"task": "T1_nca", "arm": "A1t", "n": "10", "mean": "98.339", "sd": "0.024", "distinct_value_sets": "3",
-               "nca_ok_runs": "8"},
+               "nca_ok_runs": "8", "no_file": "0"},
               {"task": "T1_nca", "arm": "A3n", "n": "10", "mean": "98.503", "sd": "0.18", "distinct_value_sets": "2",
-               "nca_ok_runs": ""}]
+               "nca_ok_runs": "", "no_file": "3"}]
         md = rr.render(ROWS + [row("A1t", "T1_nca", n_runs="10", cost_usd_total="4.804")], ARM_STATS, fu)
         self.assertNotIn("A1t", md.split("### Follow-up arms")[0])
         sec = md.split("### Follow-up arms")[1]
-        self.assertIn("| A1t | T1 | 98.34 ± 0.02 (10) | 3/10 | 8 | 0.48 |", sec)
-        self.assertIn("| A3n | T1 | 98.50 ± 0.18 (10) | 2/10 | – | – |", sec)
+        self.assertIn("| A1t | T1 | 98.34 ± 0.02 (10) | 0 | 3/10 | 8 | 0.48 |", sec)
+        self.assertIn("| A3n | T1 | 98.50 ± 0.18 (10) | 3 | 2/7 | – | – |", sec)
 
     def test_no_section_without_follow_up_rows(self):
         self.assertNotIn("Follow-up", rr.render(ROWS, ARM_STATS))

@@ -300,6 +300,13 @@ class PrefixedSubjectIds(unittest.TestCase):
         self.assertEqual((r["overall"], r["overall_exactid"], r["note"]),
                          (100.0, 0.0, "subject IDs matched after a prefix"))
 
+    def test_the_label_is_not_part_of_the_table(self):
+        """Same values under plain and prefixed IDs are one value set (§39: the raw ID used to stay in the table)."""
+        order = {"abatacept": ["abatacept_1", "abatacept_2"]}
+        plain = [("abatacept_1", "Cmax", 10.0), ("abatacept_2", "Cmax", 20.0)]
+        prefixed = [("abatacept_Zhong_2026_" + s, p, v) for s, p, v in plain]
+        self.assertEqual(score_all.sn.to_table(prefixed, order)[0], score_all.sn.to_table(plain, order)[0])
+
     def test_plain_ids_are_scored_as_before(self):
         r = self.score(self.rows(ids=("1", "2")))
         self.assertEqual((r["overall"], r.get("note", "")), (100.0, ""))
