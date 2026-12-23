@@ -178,6 +178,10 @@ class FollowUp(unittest.TestCase):
         self.assertEqual((a3n["arm"], a3n["nca_ok_runs"], a3n["mean_nca_ok"], a3n["mean_rest"]), ("A3n", None, None, None))   # no PMxAgent in a Skills arm
         self.assertEqual(a3n["distinct_value_sets"], "n/a")
 
+    def test_runs_without_a_file_are_counted(self):
+        rows = [self.row("a", "A1t", "98"), {**self.row("b", "A1t", "0"), "note": stats.score_all.UNSCORABLE}]
+        self.assertEqual(stats.followup(rows, {}, b=50, seed=1)[0][0]["no_file"], 1)
+
     def test_alternative_scores_only_where_the_rule_changes_the_score(self):
         rows = [self.row("a", "A1t", "98.35", overall_exactid="0.0"), self.row("b", "A1t", "98.35", overall_exactid=""),
                 self.row("c", "A1t", "98.35", overall_exactid="98.35"), self.row("d", "A1b", "16.5", overall_exactid="x")]
@@ -189,6 +193,26 @@ class FollowUp(unittest.TestCase):
         self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h", "g"}}), "differs")
         self.assertEqual(stats.drift({(t, "A3"): {"h"}}), "n/a")
         self.assertEqual(stats.drift({}), "n/a")
+
+
+class DirectNcaAnswer(unittest.TestCase):
+    """The saved value sets of the runs scored through the ID prefix rule are PMxAgent's own answer to the direct call
+    (results/nca_direct/), whatever label the run wrote (logs/deviations.md §39)."""
+
+    def test_saved_sets_equal_the_direct_answer(self):
+        import csv, glob, json
+        root = stats.ROOT
+        with open(glob.glob(os.path.join(root, "results", "nca_direct", "T1_nca", "*", "response.body"))[0]) as f:
+            answer = json.load(f)["individual_results"]
+        names = {"Cmax": "Cmax", "Tmax": "Tmax", "auclast": "AUClast", "aucinf_obs": "AUCINF_obs", "half_life": "HL",
+                 "cl_obs": "CL", "vz_obs": "Vz"}
+        table = {(f"{r['drug']}_{r['subject_id'].rsplit('_', 1)[1]}", p): float(r[k]["value"])
+                 for r in answer for k, p in names.items() if r.get(k) and r[k]["value"] not in (None, "NA")}
+        with open(os.path.join(root, "results", "scores.csv")) as f:
+            runs = {r["runid"] for r in csv.DictReader(f) if r["note"] == stats.score_all.PREFIXED}
+        with open(os.path.join(root, "results", "run_values.csv")) as f:
+            saved = {r["value_set"] for r in csv.DictReader(f) if r["runid"] in runs}
+        self.assertEqual((len(runs), saved), (7, {stats.value_set_hash(table)}))
 
 
 class RunValuesFallback(unittest.TestCase):

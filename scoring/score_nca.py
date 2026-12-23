@@ -158,7 +158,10 @@ def to_table(rows, order=None, prefixed=True):
     plain = {s for s, _ in out}
     for key, by_id in named.items():
         if len(by_id) == 1 and key not in plain:
-            out.update({(key, p): v for ps in by_id.values() for p, v in ps.items()})
+            for sid, ps in by_id.items():   # moved, not copied: the label is not a value (value sets, §39)
+                for p, v in ps.items():
+                    out[(key, p)] = v
+                    del out[(sid, p)]
     matched = 0
     for (drug, p), vs in groups.items():
         if len(vs) == len(order[drug]):

@@ -146,12 +146,12 @@ Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so m
 
 ## T1_nca: follow-up arms
 
-| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
-|---|---|---|---|---|---|---|---|---|---|
-| A1t | 10 | 98.34 | 0.02 | 98.29 | 98.35 | 3 | 8 | 98.35 | 98.29 |
-| A1bt | 10 | 98.03 | 0.96 | 95.29 | 98.35 | 5 | 8 | 97.97 | 98.29 |
-| A3n | 10 | 98.50 | 0.18 | 98.29 | 98.64 | 2 |  |  |  |
-| A3r | 5 | 98.64 | 0.00 | 98.64 | 98.64 | 1 |  |  |  |
+| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A1t | 10 | 98.34 | 0.02 | 98.29 | 98.35 | 0 | 2 | 8 | 98.35 | 98.29 |
+| A1bt | 10 | 98.03 | 0.96 | 95.29 | 98.35 | 0 | 3 | 8 | 97.97 | 98.29 |
+| A3n | 10 | 98.50 | 0.18 | 98.29 | 98.64 | 0 | 2 |  |  |  |
+| A3r | 5 | 98.64 | 0.00 | 98.64 | 98.64 | 0 | 1 |  |  |  |
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|
@@ -190,9 +190,9 @@ Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so m
 
 ## T3a_messy: follow-up arms
 
-| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
-|---|---|---|---|---|---|---|---|---|---|
-| A1t | 5 | 75.97 | 42.93 | 0.00 | 98.68 | 4 | 5 | 75.97 |  |
+| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 75.97 | 42.93 | 0.00 | 98.68 | 1 | 4 | 5 | 75.97 |  |
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|
@@ -203,9 +203,9 @@ Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so m
 
 ## T3b_blq: follow-up arms
 
-| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
-|---|---|---|---|---|---|---|---|---|---|
-| A1t | 5 | 38.75 | 53.07 | 0.00 | 97.43 | 2 | 4 | 24.36 | 96.34 |
+| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 38.75 | 53.07 | 0.00 | 97.43 | 3 | 2 | 4 | 24.36 | 96.34 |
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|
@@ -216,9 +216,9 @@ Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so m
 
 ## T3c_units: follow-up arms
 
-| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
-|---|---|---|---|---|---|---|---|---|---|
-| A1t | 5 | 97.63 | 2.36 | 93.41 | 98.68 | 2 | 5 | 97.63 |  |
+| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 97.63 | 2.36 | 93.41 | 98.68 | 0 | 2 | 5 | 97.63 |  |
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|
@@ -229,9 +229,9 @@ Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so m
 
 ## T3e_large: follow-up arms
 
-| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
-|---|---|---|---|---|---|---|---|---|---|
-| A1t | 5 | 78.68 | 43.98 | 0.00 | 98.35 | 1 | 5 | 78.68 |  |
+| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 78.68 | 43.98 | 0.00 | 98.35 | 1 | 1 | 5 | 78.68 |  |
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|

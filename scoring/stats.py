@@ -29,7 +29,7 @@ them (`inputorder`: before §33; `exactid`: before §38) -> results/stats_follow
 Valid runs only (scores.csv already holds only those). Stdlib only.  Usage: stats.py [--b 10000] [--seed 20261116]
 """
 import argparse, csv, functools, glob, hashlib, itertools, math, os, random, statistics as st, sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import score_all
@@ -234,6 +234,7 @@ def followup(rows, vsets, b, seed):
     comparisons), by arm as assigned. `nca_ok_runs` (runs with an answered /NCA call) and the means within those runs
     and the rest are descriptive; empty for the Skills arms, which have no PMxAgent."""
     acc, ok = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: ([], []))
+    no_file = Counter((r["task"], r["arm"]) for r in rows if (r.get("note") or "") == score_all.UNSCORABLE)
     for r, v in accuracies(rows):
         acc[r["task"]][r["arm"]].append(v)
         ok[r["task"], r["arm"]][int(float(r.get("pmxagent_nca_calls_ok") or 0)) < 1].append(v)
@@ -242,7 +243,8 @@ def followup(rows, vsets, b, seed):
         for arm in (a for a in FOLLOWUP_ARMS if a in acc[task]):
             x, (used, rest) = acc[task][arm], ok[task, arm] if arm in ("A1t", "A1bt") else (None, None)
             arms.append({"task": task, "arm": arm, "n": len(x), "mean": mean(x), "sd": st.stdev(x) if len(x) > 1 else 0.0,
-                         "min": min(x), "max": max(x), "distinct_value_sets": len(vsets.get((task, arm), ())) or "n/a",
+                         "min": min(x), "max": max(x), "no_file": no_file[task, arm],
+                         "distinct_value_sets": len(vsets.get((task, arm), ())) or "n/a",
                          "nca_ok_runs": None if used is None else len(used),
                          "mean_nca_ok": mean(used) if used else None, "mean_rest": mean(rest) if rest else None})
         pairs += compare_pairs(acc[task], task, followup_pairs(task), b, seed, suffix="-followup")
@@ -281,10 +283,10 @@ def followup_md(arms, pairs, alt, drift_result):
               "n/a": "not available (value sets need results/run_values.csv)."}[drift_result], ""]
     for task in dict.fromkeys(r["task"] for r in arms):
         md += [f"## {task}: follow-up arms", "",
-               "| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |",
-               "|---|---|---|---|---|---|---|---|---|---|"]
+               "| Arm | n | Mean | SD | Min | Max | Runs without a results file | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |",
+               "|---|---|---|---|---|---|---|---|---|---|---|"]
         md += [f"| {r['arm']} | {r['n']} | {fmt(r['mean'])} | {fmt(r['sd'])} | {fmt(r['min'])} | {fmt(r['max'])} | "
-               f"{r['distinct_value_sets']} | {fmt(r['nca_ok_runs'], 0)} | {fmt(r['mean_nca_ok'])} | {fmt(r['mean_rest'])} |"
+               f"{r['no_file']} | {r['distinct_value_sets']} | {fmt(r['nca_ok_runs'], 0)} | {fmt(r['mean_nca_ok'])} | {fmt(r['mean_rest'])} |"
                for r in arms if r["task"] == task]
         md += ["", *head] + [md_pair(r) for r in pairs if r["task"] == task] + [""]
         for rule, what in (("inputorder", "before §33 (drug-only rows always read in input order)"),

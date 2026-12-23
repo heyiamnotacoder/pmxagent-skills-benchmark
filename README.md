@@ -59,23 +59,22 @@ No ground truth: completion and internal consistency of the reported summary (me
 | A4 | 10 | 10 | 68.3 ± 22.8 |
 
 ### Follow-up arms (post hoc)
-Added after all results above were known (`logs/deviations.md` §32): `A1t` = A1 told to use the PMxAgent tools, with a 60-minute tool timeout; `A1bt` = A1b with that timeout; `A3n` = A3 without the BLQ convention; `A3r` = A3 again, as a drift check. Comparisons: `results/stats_followup.csv`.
+Added after all results above were known (`logs/deviations.md` §32): `A1t` = A1 told to use the PMxAgent tools, with a 60-minute tool timeout; `A1bt` = A1b with that timeout; `A3n` = A3 without the BLQ convention; `A3r` = A3 again, as a drift check. Runs without a results file score 0; value sets are counted over the runs with one. Comparisons: `results/stats_followup.csv`.
 
-| Arm | Task | Accuracy | Distinct value sets | Runs with an answered /NCA call | Cost (USD) |
-|---|---|---|---|---|---|
-| A1t | T1 | 98.34 ± 0.02 (10) | 3/10 | 8 | 0.48 |
-| A1bt | T1 | 98.03 ± 0.96 (10) | 5/10 | 8 | 0.85 |
-| A3n | T1 | 98.50 ± 0.18 (10) | 2/10 | – | 0.20 |
-| A3r | T1 | 98.64 ± 0.00 (5) | 1/5 | – | 0.20 |
-| A1t | T3a | 75.97 ± 42.93 (5) | 4/5 | 5 | 3.09 |
-| A1t | T3b | 38.75 ± 53.07 (5) | 2/5 | 4 | 4.33 |
-| A1t | T3c | 97.63 ± 2.36 (5) | 2/5 | 5 | 2.13 |
-| A1t | T3e | 78.68 ± 43.98 (5) | 1/5 | 5 | 1.69 |
+| Arm | Task | Accuracy | Runs without a file | Distinct value sets | Runs with an answered /NCA call | Cost (USD) |
+|---|---|---|---|---|---|---|
+| A1t | T1 | 98.34 ± 0.02 (10) | 0 | 2/10 | 8 | 0.48 |
+| A1bt | T1 | 98.03 ± 0.96 (10) | 0 | 3/10 | 8 | 0.85 |
+| A3n | T1 | 98.50 ± 0.18 (10) | 0 | 2/10 | – | 0.20 |
+| A3r | T1 | 98.64 ± 0.00 (5) | 0 | 1/5 | – | 0.20 |
+| A1t | T3a | 75.97 ± 42.93 (5) | 1 | 4/4 | 5 | 3.09 |
+| A1t | T3b | 38.75 ± 53.07 (5) | 3 | 2/2 | 4 | 4.33 |
+| A1t | T3c | 97.63 ± 2.36 (5) | 0 | 2/5 | 5 | 2.13 |
+| A1t | T3e | 78.68 ± 43.98 (5) | 1 | 1/4 | 5 | 1.69 |
 <!-- results:end -->
 
-A1: in T1 the agent never called a PMxAgent tool; it wrote its own PKNCA code. Some A1 T1 runs named subjects by drug
-only, so nothing could be matched and they score 0 (every completed run counts); post-hoc sensitivity in
-`results/stats.md`, `logs/deviations.md` §17.
+A1: in T1 the agent never called a PMxAgent tool; it wrote its own PKNCA code. Two A1 T1 runs named subjects by drug
+only; their rows are matched to subjects by order (`logs/deviations.md` §29, §33).
 
 Full report of the first T1 round (A1 at 3 runs): `results/T1_report.md`. Current numbers: `results/summary.md`,
 `results/stats.md`. Protocol deviations: `logs/deviations.md`.

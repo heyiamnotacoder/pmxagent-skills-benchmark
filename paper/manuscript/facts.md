@@ -154,8 +154,9 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneLastDate` | 21 November 2026 | results/ via paper/tables.py |
 | `\numTtwoFirstDate` | 16 November 2026 | results/ via paper/tables.py |
 | `\numTthreeaLastDate` | 22 November 2026 | results/ via paper/tables.py |
+| `\numToneAonebDistinct` | 4 | results/ via paper/tables.py |
 
-Macros used: 148. Undefined: none.
+Macros used: 149. Undefined: none.
 
 ## Design facts typed in the text
 

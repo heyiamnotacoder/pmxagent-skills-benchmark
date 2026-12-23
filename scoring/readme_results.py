@@ -47,13 +47,14 @@ def followup_table(rows, by, cost):
     L = ["", "### Follow-up arms (post hoc)",
          "Added after all results above were known (`logs/deviations.md` §32): `A1t` = A1 told to use the PMxAgent tools, "
          "with a 60-minute tool timeout; `A1bt` = A1b with that timeout; `A3n` = A3 without the BLQ convention; `A3r` = A3 "
-         "again, as a drift check. Comparisons: `results/stats_followup.csv`.", "",
-         "| Arm | Task | Accuracy | Distinct value sets | Runs with an answered /NCA call | Cost (USD) |",
-         "|---|---|---|---|---|---|"]
+         "again, as a drift check. Runs without a results file score 0; value sets are counted over the runs with one. "
+         "Comparisons: `results/stats_followup.csv`.", "",
+         "| Arm | Task | Accuracy | Runs without a file | Distinct value sets | Runs with an answered /NCA call | Cost (USD) |",
+         "|---|---|---|---|---|---|---|"]
     for r in rows:
         k = (r["arm"], r["task"])
         L.append(f"| {r['arm']} | {SHORT[r['task']]} | {float(r['mean']):.2f} ± {float(r['sd']):.2f} ({r['n']}) | "
-                 f"{r['distinct_value_sets']}/{r['n']} | {r['nca_ok_runs'] or DASH} | {cost(by[k]) if k in by else DASH} |")
+                 f"{r['no_file']} | {r['distinct_value_sets']}/{int(r['n']) - int(r['no_file'])} | {r['nca_ok_runs'] or DASH} | {cost(by[k]) if k in by else DASH} |")
     return L
 
 
