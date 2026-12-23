@@ -125,13 +125,17 @@ def input_cmax_tmax(path):
     return out
 
 
-def prefixed_subject(sid, subjects):
+def prefixed_subject(sid, order):
     """The subject key `<drug>_<n>` that an ID read as `<drug>_<prefix>_<drug>_<n>` names (a DRUG column beside a
     subject column that repeats the drug after a prefix, as in PMxAgent's `Zhong_2026_abatacept_1`), or None. Only the
-    ID text is used; the drug before and after the prefix must agree (logs/deviations.md §38)."""
+    ID text is used. The row's drug is the longest drug of `order` (subject_order) the ID begins with
+    (`PK_1cmt_des`, not `PK_1cmt`), and the ID must end in a subject of that drug (logs/deviations.md §38)."""
     parts = sid.split("_")
-    keys = ("_".join(parts[i:]) for i in range(1, len(parts) - 1))   # longest first
-    return next((k for k in keys if k in subjects and sid.startswith(k.rsplit("_", 1)[0] + "_")), None)
+    drug = next((d for d in ("_".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)) if d in order), None)
+    if drug is None:
+        return None
+    key = f"{drug}_{parts[-1]}"
+    return key if key in order[drug] and sid[len(drug):].endswith("_" + key) else None
 
 
 def to_table(rows, order=None, prefixed=True):
@@ -142,18 +146,19 @@ def to_table(rows, order=None, prefixed=True):
     `prefixed`: IDs that name a subject after a prefix are read as that subject (`prefixed_subject`), unless the
     subject also has a row of its own or two IDs name it. Returns (table, n_matched_by_row_order)."""
     subjects = {s for ss in (order or {}).values() for s in ss}
-    out, groups, named = {}, defaultdict(list), defaultdict(dict)
+    out, groups, named = {}, defaultdict(list), defaultdict(lambda: defaultdict(dict))
     for s, p, v in rows:
         if order and s not in subjects and s in order:
             groups[(s, p)].append(v)
         else:
             out[(s, p)] = v
-            key = prefixed_subject(s, subjects) if prefixed and s not in subjects else None
+            key = prefixed_subject(s, order) if order and prefixed and s not in subjects else None
             if key:
-                named[(key, p)][s] = v
-    for k, by_id in named.items():
-        if len(by_id) == 1:
-            out.setdefault(k, *by_id.values())
+                named[key][s][p] = v
+    plain = {s for s, _ in out}
+    for key, by_id in named.items():
+        if len(by_id) == 1 and key not in plain:
+            out.update({(key, p): v for ps in by_id.values() for p, v in ps.items()})
     matched = 0
     for (drug, p), vs in groups.items():
         if len(vs) == len(order[drug]):

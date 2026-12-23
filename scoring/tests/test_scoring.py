@@ -312,6 +312,19 @@ class PrefixedSubjectIds(unittest.TestCase):
         r = self.score(self.rows(ids=("studyA_abatacept_1", "studyB_abatacept_1")))
         self.assertEqual(r["overall"], 0.0)
 
+    def test_row_of_a_drug_whose_name_extends_another_is_not_matched_to_the_shorter_one(self):
+        order = {"PK_1cmt": ["PK_1cmt_4"], "PK_1cmt_des": ["PK_1cmt_des_4"]}
+        named = score_all.sn.prefixed_subject
+        self.assertIsNone(named("PK_1cmt_des_Zhong_2026_PK_1cmt_4", order))   # DRUG PK_1cmt_des, ID of PK_1cmt
+        self.assertEqual(named("PK_1cmt_des_Zhong_2026_PK_1cmt_des_4", order), "PK_1cmt_des_4")
+        self.assertEqual(named("PK_1cmt_Zhong_2026_PK_1cmt_4", order), "PK_1cmt_4")
+
+    def test_ambiguity_is_decided_per_subject_not_per_parameter(self):
+        order = {"abatacept": ["abatacept_1"]}
+        table = lambda *ids: score_all.sn.to_table([(i, p, 1.0) for i, p in zip(ids, ("Cmax", "Tmax"))], order)[0]
+        self.assertNotIn(("abatacept_1", "Cmax"), table("abatacept_A_abatacept_1", "abatacept_B_abatacept_1"))
+        self.assertNotIn(("abatacept_1", "Cmax"), table("abatacept_A_abatacept_1", "abatacept_1"))   # plain ID wins
+
 
 class CharacterOrderSensitivity(unittest.TestCase):
     """Post hoc sensitivity (logs/deviations.md §29): drug-only rows matched in character order of subject number
