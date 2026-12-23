@@ -282,6 +282,37 @@ class RowOrderMatching(unittest.TestCase):
         self.assertEqual(r["overall"], 100.0)
 
 
+class PrefixedSubjectIds(unittest.TestCase):
+    """Subject IDs that repeat the drug after a prefix, as PMxAgent's own `/NCA` output writes them
+    (`Zhong_2026_abatacept_1`), name the subject `abatacept_1` (logs/deviations.md §38). Same rule in every arm; read
+    from the ID text and the DRUG column only."""
+
+    def rows(self, ids=("Zhong_2026_abatacept_1", "Zhong_2026_abatacept_2"), drug="abatacept", values=(10.0, 20.0)):
+        return [{"DRUG": drug, "USUBJID": i, "PPTESTCD": CODE[p], "PPSTRESN": v}
+                for i, v in zip(ids, values) for p in score_all.sn.PARAMS]
+
+    def score(self, rows):
+        with tempfile.TemporaryDirectory() as d:
+            return score_all.score_nca_dir(run_with(d, {"nca.csv": rows}), two_subject_ref())
+
+    def test_prefixed_id_names_its_subject_and_the_former_score_stays_on_record(self):
+        r = self.score(self.rows())
+        self.assertEqual((r["overall"], r["overall_exactid"], r["note"]),
+                         (100.0, 0.0, "subject IDs matched after a prefix"))
+
+    def test_plain_ids_are_scored_as_before(self):
+        r = self.score(self.rows(ids=("1", "2")))
+        self.assertEqual((r["overall"], r.get("note", "")), (100.0, ""))
+        self.assertNotIn("overall_exactid", r)
+
+    def test_id_naming_another_drug_than_its_row_is_not_matched(self):
+        self.assertEqual(self.score(self.rows(drug="belatacept"))["overall"], 0.0)
+
+    def test_two_ids_for_one_subject_are_ambiguous_and_stay_missing(self):
+        r = self.score(self.rows(ids=("studyA_abatacept_1", "studyB_abatacept_1")))
+        self.assertEqual(r["overall"], 0.0)
+
+
 class CharacterOrderSensitivity(unittest.TestCase):
     """Post hoc sensitivity (logs/deviations.md §29): drug-only rows matched in character order of subject number
     (1, 10, 2, ...), as some agents sorted them. Never the primary rule: choosing an order by score is not allowed."""

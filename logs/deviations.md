@@ -790,3 +790,38 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   long · automatic compaction failed". The machine did not sleep between 22:30 and 03:32, so this is a failure of the
   arm and stays a valid rep.
 - **Lane.** The lane ended at 10:28 with exit 75 and was idle until the machine was opened; `resume_lanes.sh` restarts it.
+
+### §38 Follow-up arms scored; subject IDs that repeat the drug after a prefix are read as the subject (2026-12-23, post hoc, after the follow-up scores were seen)
+- **When.** All 55 follow-up reps were first scored on 2026-12-23 with the scorer fixed in §33, unchanged as §32 asks.
+  The reference was rebuilt from the paper's supplement (PubMed Central open-data copy, SHA-256
+  `fc15eba6c363704ed80f5518adf36819099e83e12d96c866d0fdf0c747ed4c0e`); the task inputs came out unchanged (T3a's
+  workbook differs only in its creation time) and calibration gave the committed `logs/calibration.txt` exactly.
+- **What was found.** 12 reps scored 0. In 7 of them, all T1 (`A1t` r01, r04, r05, r06, r10; `A1bt` r03, r10), the
+  results file was complete but its subject column repeated the drug after a prefix: `Zhong_2026_abatacept_1` (the ID
+  PMxAgent's `/NCA` itself returns for this input) or `abatacept_abatacept_1`, where the scorer looked for
+  `abatacept_1`. The other 5 (T3a r09, T3b r03, r04, r05, T3e r01) left no results file and stay 0.
+- **Decision (author, 2026-12-23, with every score known).** The T1 prompt does not say how to write subject IDs, so
+  these zeros measured a label and not the analysis. This departs from §32 ("the current scorer, unchanged") and is
+  reported as post hoc. New rule, the same in every arm and task (`scoring/score_nca.py` `prefixed_subject`): an ID
+  that ends in `<drug>_<n>`, on a row whose DRUG is that same drug, is that subject. Only the ID text is used, never a
+  value or a score. A row with the plain ID wins, and two different IDs for one subject are ambiguous and stay missing.
+- **Both numbers are kept.** Runs whose score rests on this rule carry the note `subject IDs matched after a prefix`, and
+  `overall_exactid` holds the score without it.
+
+  | T1 arm | Mean without the rule | Mean with the rule |
+  |---|---|---|
+  | `A1t` | 49.16 (5 of 10 at 0) | 98.34 |
+  | `A1bt` | 78.36 (2 of 10 at 0) | 98.03 |
+
+  Each of the 7 runs goes from 0 to 98.35. None of the 235 original runs changes under the rule (checked on the
+  evidence v3 files). Calibration is unchanged.
+- **T3 zeros are not a scoring matter.** In r09 (T3a), r03 and r04 (T3b) and r01 (T3e) the agent handed the work to
+  background sub-agents and ended its turn, which ended the session and stopped them; r05 (T3b) ran out of context. No
+  original `A1` T3 run used a sub-agent, and the `A3r` drift check covers T1 only, so a change in Claude Code's behaviour
+  since November cannot be ruled out for T3.
+- **Drift check (§32) passed on T1.** All 5 `A3r` runs give the value set of the 10 `A3` runs.
+- **`A3n` did not remove the BLQ convention from every run.** In 6 of 10 runs the agent itself passed
+  `--blq-rule zero-before-tmax-missing-after`, which the derived options table still lists, and got `A3`'s values.
+- **Not in this entry.** The two original runs that §33 changes (`A1b` r04, r10) keep their §29 scores in
+  `results/scores.csv` until the statistics and the manuscript are regenerated together (S20/S21).
+- **Tests first.** `scoring/tests/test_scoring.py` `PrefixedSubjectIds`; the test of the new behaviour was seen failing.

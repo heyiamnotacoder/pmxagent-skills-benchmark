@@ -55,6 +55,7 @@ benchmark and open data; state what MCP gives that Skills do not.
 | 2026-12-19 | **Follow-up arms added after a methodology audit of evidence v3 (post hoc; `logs/deviations.md` §32).** New arms are run and reported **beside** the existing ones. No existing valid run is replaced, re-run, excluded or re-labelled; primary `A1` stays "bare PMxAgent MCP offered". Results are reported whatever they show. Evidence goes out as a new version (v4) of the same Zenodo record | user |
 | 2026-12-19 | **Reverses the 2026-11-20 decision** "No A1 variant whose prompt tells the agent to use PMxAgent's tools". Reason: with A1 calling a PMxAgent tool in 1 of 30 NCA-task runs, `A3 − A1` compares a bundled script with an agent-written script, so the title's question (server stack vs Skills) has no direct evidence. The 2026-11-20 rule still holds for `A1` itself (C5: reported as observed) | user |
 | 2026-12-19 | Confirmed for the follow-up arms: names `A1t`, `A1bt`, `A3n`, `A3r`; the `A1t` directive sentence; MCP timeout 60 min; `A3n` built by changing the script default as well as the Skill text; `A1bt` keeps the verbatim T1 prompt (see "Confirmed design points" in "Follow-up arms"). No follow-up rep may start before this file is merged | user |
+| 2026-12-23 | **Scorer: subject IDs that repeat the drug after a prefix are read as the subject (post hoc, with the follow-up scores known; `logs/deviations.md` §38).** Same rule in every arm; `overall_exactid` keeps the score without it, and the paper reports both. Departs from "the current scorer, unchanged" in "Follow-up arms" | user |
 
 ## User stories
 1. As a pharmacometrician reading the preprint, I want to see which ingredient (instructions, fixed code, server
@@ -140,7 +141,8 @@ that is a single CSV (T1, T3b, T3c, T3e), with the arguments PMxAgent's shipped 
 time, and the overall accuracy of the returned file. T3a is left out because its workbook would have to be converted by
 hand. The arms run as specified whatever this check shows; it does not change the timeout above.
 
-**Valid run and scoring:** the one valid-run rule (`harness/ledger.py`) and the current scorer, unchanged. A PMxAgent
+**Valid run and scoring:** the one valid-run rule (`harness/ledger.py`) and the current scorer, unchanged. (Amended 2026-12-23,
+post hoc: subject IDs with a prefix, §38.) A PMxAgent
 call that errors or times out inside a rep does not end the rep; the rep is scored on what it leaves. Per run:
 `pmxagent_tool_calls`, `pmxagent_http_calls`, and new `pmxagent_calls_ok` (calls that returned without error).
 
