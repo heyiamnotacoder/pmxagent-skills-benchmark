@@ -1,0 +1,4 @@
+rule,task,arm,n,n_replaced,mean,sd
+inputorder,T1_nca,A1b,10,2,79.953041,33.6695896980921
+exactid,T1_nca,A1bt,10,2,78.363252,41.311952628711886
+exactid,T1_nca,A1t,10,5,49.163845699999996,51.823247877075346

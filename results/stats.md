@@ -8,7 +8,7 @@ Overall accuracy (paper metric, percentage points). Difference = mean(X) - mean(
 |---|---|---|---|---|---|---|---|---|---|
 | A0 | 10 | 93.21 | 1.13 | 91.57 | 95.09 | 4 | 8 | 80.33 | 4944 (3960) |
 | A1 | 10 | 98.24 | 0.12 | 97.97 | 98.29 | 3 | 9 | 95.32 | 1509 (1206) |
-| A1b | 10 | 79.95 | 33.67 | 16.54 | 98.29 | 5 | 7 | 85.8 | 6265 (4844) |
+| A1b | 10 | 96.30 | 4.19 | 86.97 | 98.29 | 4 | 7 | 95.32 | 1159 (938) |
 | A2 | 10 | 98.65 | 0.06 | 98.58 | 98.70 | 3 | 9 | 95.33 | 1248 (1224) |
 | A3 | 10 | 98.64 | 0.00 | 98.64 | 98.64 | 1 | 10 | 95.32 | 1420 (1340) |
 | A4 | 10 | 98.64 | 0.00 | 98.64 | 98.64 | 1 | 10 | 95.32 | 1420 (1340) |
@@ -27,10 +27,10 @@ Pre-specified before any A1b run (paper/SPEC.md; logs/deviations.md §21). Repor
 
 | Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
 |---|---|---|---|---|---|
-| A1b - A1 | 10 vs 10 | -18.28 | -41.62 to -1.16 | 0.0681 (exact) | no |
-| A2 - A1b | 10 vs 10 | +18.70 | +1.55 to +42.06 | <0.0001 (exact) | no |
-| A3 - A1b | 10 vs 10 | +18.69 | +1.53 to +42.06 | <0.0001 (exact) | no |
-| A4 - A1b | 10 vs 10 | +18.69 | +1.53 to +41.28 | <0.0001 (exact) | no |
+| A1b - A1 | 10 vs 10 | -1.93 | -4.68 to +0.06 | 0.4040 (exact) | no |
+| A2 - A1b | 10 vs 10 | +2.35 | +0.37 to +5.13 | <0.0001 (exact) | no |
+| A3 - A1b | 10 vs 10 | +2.34 | +0.35 to +4.90 | <0.0001 (exact) | no |
+| A4 - A1b | 10 vs 10 | +2.34 | +0.35 to +5.14 | <0.0001 (exact) | no |
 
 ### T1_nca: sensitivity by isolation regime
 
@@ -47,21 +47,6 @@ Arms whose runs used more than one isolation regime, split by regime (user = use
 | A3 - A1 | A1: isolated | 10 vs 7 | +0.38 | +0.35 to +0.45 | <0.0001 (exact) | yes |
 | A2 - A1 | A1: user | 10 vs 3 | +0.47 | +0.34 to +0.67 | 0.0035 (exact) | yes |
 | A3 - A1 | A1: user | 10 vs 3 | +0.46 | +0.35 to +0.67 | 0.0035 (exact) | yes |
-
-### T1_nca: post-hoc upper bound, drug-only files in character order
-
-**Post-hoc** (decided after the peer review; logs/deviations.md §29). Runs scored by matching drug-only rows in input order are also matched in character order of subject number (1, 10, 2, ...), and the higher score is kept. Choosing the order uses the reference, so this is an upper bound, never the primary rule.
-
-| Arm | n | Replaced | Mean | SD |
-|---|---|---|---|---|
-| A1b | 10 | 2 | 96.30 | 4.19 |
-
-| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
-|---|---|---|---|---|---|
-| A1b - A1 | 10 vs 10 | -1.93 | -4.74 to +0.06 | 0.4040 (exact) | no |
-| A2 - A1b | 10 vs 10 | +2.35 | +0.37 to +5.15 | <0.0001 (exact) | no |
-| A3 - A1b | 10 vs 10 | +2.34 | +0.35 to +5.11 | <0.0001 (exact) | no |
-| A4 - A1b | 10 vs 10 | +2.34 | +0.35 to +5.11 | <0.0001 (exact) | no |
 
 ## T3a_messy
 
@@ -152,3 +137,105 @@ Arms whose runs used more than one isolation regime, split by regime (user = use
 | A3 - A2 | 5 vs 5 | -0.04 | -0.06 to -0.01 | 0.0476 (exact) | yes |
 | A4 - A3 | 5 vs 5 | +0.00 | +0.00 to +0.00 | 1.0000 (exact) | yes |
 | A0 - A3 | 5 vs 5 | -5.43 | -5.90 to -4.49 | 0.0079 (exact) | no |
+
+# Follow-up arms (post hoc)
+
+Specified after every original score was known (paper/SPEC.md "Follow-up arms"; logs/deviations.md §32) and reported beside the comparisons above, never instead of them. Every valid run counts in the arm it was assigned to, whether or not it used a tool.
+
+Drift check on T1 (`A3r` against `A3`): every run gives the same value set, so model and setup are treated as unchanged for T1.
+
+## T1_nca: follow-up arms
+
+| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|
+| A1t | 10 | 98.34 | 0.02 | 98.29 | 98.35 | 3 | 8 | 98.35 | 98.29 |
+| A1bt | 10 | 98.03 | 0.96 | 95.29 | 98.35 | 5 | 8 | 97.97 | 98.29 |
+| A3n | 10 | 98.50 | 0.18 | 98.29 | 98.64 | 2 |  |  |  |
+| A3r | 5 | 98.64 | 0.00 | 98.64 | 98.64 | 1 |  |  |  |
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 10 vs 10 | +0.30 | +0.29 to +0.32 | <0.0001 (exact) | yes |
+| A2 - A1t | 10 vs 10 | +0.31 | +0.27 to +0.35 | <0.0001 (exact) | yes |
+| A4 - A1t | 10 vs 10 | +0.30 | +0.29 to +0.32 | <0.0001 (exact) | yes |
+| A1t - A1 | 10 vs 10 | +0.10 | +0.04 to +0.18 | 0.0005 (exact) | yes |
+| A1bt - A1b | 10 vs 10 | +1.73 | -0.49 to +4.52 | 0.2109 (exact) | no |
+| A1bt - A1t | 10 vs 10 | -0.31 | -0.92 to +0.01 | 0.6672 (exact) | yes |
+| A3 - A1bt | 10 vs 10 | +0.61 | +0.29 to +1.22 | <0.0001 (exact) | no |
+| A3n - A3 | 10 vs 10 | -0.14 | -0.24 to -0.03 | 0.0867 (exact) | yes |
+| A3n - A1 | 10 vs 10 | +0.27 | +0.14 to +0.39 | 0.0054 (exact) | yes |
+| A3n - A2 | 10 vs 10 | -0.15 | -0.27 to -0.04 | 0.0378 (exact) | yes |
+
+### T1_nca: scorer as it was before §33 (drug-only rows always read in input order)
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A1b - A1 | 10 vs 10 | -18.28 | -41.65 to -1.56 | 0.0681 (exact) | no |
+| A2 - A1b | 10 vs 10 | +18.70 | +1.57 to +41.30 | <0.0001 (exact) | no |
+| A3 - A1b | 10 vs 10 | +18.69 | +1.53 to +42.09 | <0.0001 (exact) | no |
+| A4 - A1b | 10 vs 10 | +18.69 | +1.53 to +42.06 | <0.0001 (exact) | no |
+| A1bt - A1b | 10 vs 10 | +18.08 | +1.18 to +41.15 | 0.0327 (exact) | no |
+
+### T1_nca: scorer as it was before §38 (subject IDs with a prefix not read)
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 10 vs 10 | +49.48 | +19.98 to +78.98 | <0.0001 (exact) | no |
+| A2 - A1t | 10 vs 10 | +49.49 | +19.98 to +79.00 | <0.0001 (exact) | no |
+| A4 - A1t | 10 vs 10 | +49.48 | +19.98 to +78.98 | <0.0001 (exact) | no |
+| A1t - A1 | 10 vs 10 | -49.07 | -78.60 to -19.57 | 0.0325 (exact) | no |
+| A1bt - A1b | 10 vs 10 | -17.94 | -47.14 to +2.56 | 0.4040 (exact) | no |
+| A1bt - A1t | 10 vs 10 | +29.20 | -10.14 to +68.53 | 0.2735 (exact) | no |
+| A3 - A1bt | 10 vs 10 | +20.28 | +0.32 to +49.47 | <0.0001 (exact) | no |
+
+## T3a_messy: follow-up arms
+
+| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 75.97 | 42.93 | 0.00 | 98.68 | 4 | 5 | 75.97 |  |
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 5 vs 5 | +22.71 | +0.05 to +62.13 | 0.1667 (exact) | no |
+| A2 - A1t | 5 vs 5 | +22.71 | +0.05 to +62.13 | 0.1667 (exact) | no |
+| A4 - A1t | 5 vs 5 | +16.50 | -9.29 to +56.11 | 0.8016 (exact) | no |
+| A1t - A1 | 5 vs 5 | -22.71 | -62.13 to -0.05 | 0.1667 (exact) | no |
+
+## T3b_blq: follow-up arms
+
+| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 38.75 | 53.07 | 0.00 | 97.43 | 2 | 4 | 24.36 | 96.34 |
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 5 vs 5 | +58.68 | +19.70 to +97.43 | 0.0476 (exact) | no |
+| A2 - A1t | 5 vs 5 | +58.57 | +19.60 to +97.38 | 0.0476 (exact) | no |
+| A4 - A1t | 5 vs 5 | +58.68 | +19.70 to +97.43 | 0.0476 (exact) | no |
+| A1t - A1 | 5 vs 5 | -57.33 | -96.20 to -18.36 | 0.1667 (exact) | no |
+
+## T3c_units: follow-up arms
+
+| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 97.63 | 2.36 | 93.41 | 98.68 | 2 | 5 | 97.63 |  |
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 5 vs 5 | +1.05 | +0.00 to +3.16 | 1.0000 (exact) | no |
+| A2 - A1t | 5 vs 5 | +0.59 | -0.93 to +2.74 | 1.0000 (exact) | no |
+| A4 - A1t | 5 vs 5 | -12.11 | -13.17 to -10.01 | 0.0079 (exact) | no |
+| A1t - A1 | 5 vs 5 | -1.05 | -3.16 to +0.00 | 1.0000 (exact) | no |
+
+## T3e_large: follow-up arms
+
+| Arm | n | Mean | SD | Min | Max | Distinct value sets | Runs with an answered /NCA call | Mean in those | Mean in the rest |
+|---|---|---|---|---|---|---|---|---|---|
+| A1t | 5 | 78.68 | 43.98 | 0.00 | 98.35 | 1 | 5 | 78.68 |  |
+
+| Comparison | n | Difference | 95% CI | p (perm.) | Equivalent (±1 pp) |
+|---|---|---|---|---|---|
+| A3 - A1t | 5 vs 5 | +19.96 | +0.29 to +59.30 | 0.0079 (exact) | no |
+| A2 - A1t | 5 vs 5 | +20.00 | +0.32 to +59.35 | 0.0079 (exact) | no |
+| A4 - A1t | 5 vs 5 | +19.96 | +0.29 to +59.30 | 0.0079 (exact) | no |
+| A1t - A1 | 5 vs 5 | -19.57 | -58.91 to +0.15 | 1.0000 (exact) | no |

@@ -2,6 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import score_nca as sn
 import stats
 
 
@@ -188,6 +189,39 @@ class FollowUp(unittest.TestCase):
         self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h", "g"}}), "differs")
         self.assertEqual(stats.drift({(t, "A3"): {"h"}}), "n/a")
         self.assertEqual(stats.drift({}), "n/a")
+
+
+class RunValuesFallback(unittest.TestCase):
+    """Without raw files or reference, per-run numbers come from results/run_values.csv (scoring/run_values.py; §39)."""
+    RV = {"value_set": "h1", "auclast_err": "3", "auclast_err_blq": "2", **dict.fromkeys(sn.BREAKDOWN_KEYS, "4")}
+
+    def test_saved_row_gives_the_same_fields_as_the_table(self):
+        import run_values
+        ref = {("s1", "NPTS"): 3.0, ("s1", "HL"): 2.0, ("s1", "AUClast"): 10.0}
+        table = {("s1", "NPTS"): 4.0, ("s1", "HL"): 5.0, ("s1", "AUClast"): 11.0}
+        saved = {k: str(v) for k, v in run_values.run_values(table, ref, {"s1"}).items()}   # as read back from the CSV
+        got = stats.saved_values(saved)
+        self.assertEqual(got["value_set"], stats.value_set_hash(table))
+        self.assertEqual(got["breakdown"], sn.terminal_point_breakdown(table, ref))
+        self.assertEqual(got["auclast"], stats.auclast_error_split(table, ref, {"s1"}))
+
+    def test_missing_or_unscorable_runs_have_no_values(self):
+        import run_values
+        self.assertIsNone(stats.saved_values(None))
+        saved = {k: str(v) for k, v in run_values.run_values(None, {("s1", "AUClast"): 1.0}, set()).items()}
+        self.assertIsNone(stats.saved_values(saved))
+
+    def test_run_without_terminal_points_has_no_breakdown(self):
+        got = stats.saved_values({**self.RV, **dict.fromkeys(sn.BREAKDOWN_KEYS, "")})
+        self.assertIsNone(got["breakdown"])
+        self.assertIsNone(stats.saved_values({**self.RV, "auclast_err": "", "auclast_err_blq": ""})["auclast"])
+
+    def test_blq_split_uses_saved_errors(self):
+        rows = [{"runid": "a", "task": "T1_nca", "arm": "A0"}, {"runid": "b", "task": "T1_nca", "arm": "A0"}]
+        got = stats.blq_split(rows, {"a": stats.saved_values(self.RV), "b": None})
+        self.assertEqual([(r["arm"], r["runs"], r["runs_err"], r["runs_all_blq"], r["err"], r["err_blq"]) for r in got],
+                         [("A0", 1, 1, 0, 3, 2)])
+
 
 
 if __name__ == "__main__":
