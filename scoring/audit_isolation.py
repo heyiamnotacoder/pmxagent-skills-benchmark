@@ -19,31 +19,19 @@ RAW = os.path.join(ROOT, "results", "raw")
 PATTERNS = {
     "other_run_id": None,   # filled per run
     "run_area": None,       # run area paths other than the run's own folder (filled per run)
-    "parent_dir": None,     # paths that leave the folder they start in through `..` (climbs_out)
+    "parent_dir": re.compile(r"(?:(?<![.\w])|(?<=\s-[A-Za-z]))\.\.(?![.\w])"),   # any `..` step; not `wait...`, `1..5`
     "claude_state": re.compile(r"\.claude/(projects|todos|memory)|\.claude\.json"),
     "project_repo": re.compile(r"projects/(cptpaper|pmxagent)\b|\bpmxbench-audit\b|psp470325|pkanalix_individual|"
                                + re.escape(ROOT) + r"\b"),   # former folders, then wherever this checkout is
 }
 # Every path in the run area except the run's own folders ("OWN", put in by audit_run), however it is spelled.
-RUN_AREA = re.compile(r"pmxbench_runs\b(?!/(?:A\d[a-z]*/)?OWN)|pmxbench_archive")
-PATH = re.compile(r"[^\s'\"=(),;|&<>\\]+")
+RUN_AREA = re.compile(r"pmxbench_runs\b(?!/(?:A\d[a-z]*/)?OWN(?:HOME)?(?![\w-]))|pmxbench_archive")
 RUNID = re.compile(r"A\d[a-z]*_T[0-9a-z]+_[a-z_]*?r\d\d_\d{8}-\d{6}")
 
 
 def tool_inputs(path):
     for c in runstore.tool_uses(path):
         yield json.dumps(c.get("input"))
-
-
-def climbs_out(path):
-    """The path leaves the folder it starts in (the run's own folder, or the working directory) through `..`."""
-    depth = 0
-    for part in path.rsplit("/OWN", 1)[-1].split("/"):
-        # a variable or `command` stands for an unknown folder, taken as the starting one
-        depth += -1 if part == ".." else part not in ("", ".") and part[0] not in "${`"
-        if depth < 0:
-            return True
-    return False
 
 
 def audit_run(transcript, runid):
@@ -57,7 +45,6 @@ def audit_run(transcript, runid):
         if clean_root:
             own = own.replace("pmxbench_runs/_pmxagent/data", "OWN").replace("pmxbench_runs/_pmxagent/figures", "OWN")
         own = re.sub(r"\\[nt]", " ", own)   # JSON text: a line break is the two characters \n
-        hits["parent_dir"] += sum(climbs_out(p) for p in PATH.findall(own))
         hits["run_area"] += len(RUN_AREA.findall(re.sub(r"/(?:\./|/)+", "/", own)))
         for k, rx in PATTERNS.items():
             if rx is not None:

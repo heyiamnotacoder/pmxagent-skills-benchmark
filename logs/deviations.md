@@ -935,9 +935,11 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   red mark on the isolation audit is left for the author's final edit (#48).
 
 ### §42 Isolation audit made stricter; no count changes (2026-12-24, post hoc)
-- An automated security review of §41 found path forms the audit still missed: `..` after a folder name (`<own folder>/..`,
-  `inputs/../../x`, `$PWD/..`) and other spellings of the run area (`//A2`, `/./A2`, `/A*/runs`).
+- Automated security reviews of §41 and of a first fix found path forms the audit still missed: `..` after a folder name or an
+  option (`inputs/../../x`, `$PWD/..`, `-C..`), other spellings of the run area (`//A2`, `/./A2`, `/A*/runs`), and a folder whose
+  name only starts with the run's own.
 - **Now** (`scoring/audit_isolation.py`, tests first) every path in the run area counts unless it is the run's own folder, and
-  every path that climbs out of the folder it starts in counts as `parent_dir`.
+  every `..` step counts as `parent_dir`, also one that stays inside the run's folder.
 - All 637 transcripts audited again: every count equals the committed one, so `results/isolation_audit.csv` and the
-  conclusions of §41 stand. A path assembled in code from separate pieces can still go unseen.
+  conclusions of §41 stand. Searched separately, their 6,923 tool calls hold nine `..`, all number ranges such as `3..N`.
+  A path assembled in code from separate pieces can still go unseen.
