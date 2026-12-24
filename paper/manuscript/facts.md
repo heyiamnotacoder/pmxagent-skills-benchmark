@@ -218,6 +218,10 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAtwoLzErrAll` | 1{,}384 | results/ via paper/tables.py |
 | `\numToneAthreeLzErrAll` | 1{,}420 | results/ via paper/tables.py |
 | `\numToneAfourLzErrAll` | 1{,}420 | results/ via paper/tables.py |
+| `\numToneAzeroDistinctFull` | 10 | results/stats_precision.csv |
+| `\numToneAoneDistinctFull` | 3 | results/stats_precision.csv |
+| `\numToneAtwoDistinctFull` | 10 | results/stats_precision.csv |
+| `\numToneAthreeDistinctFull` | 1 | results/stats_precision.csv |
 | `\numToneAfourDistinctFull` | 2 | results/stats_precision.csv |
 
 Macros used: 217. Undefined: none.

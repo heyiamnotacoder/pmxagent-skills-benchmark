@@ -892,8 +892,10 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 ### §41 Isolation audit of the follow-up runs; saved values re-computed; counts at full precision; terminal-point count names (2026-12-24, post hoc, all scores known; rest of slice S20 except evidence v4)
 - **Audit patterns corrected first** (`scoring/audit_isolation.py`, tests first). Run IDs and run folders were matched with
   at most one letter after the arm number, so nothing about `A1bt` was seen; this repository was matched only under its
-  former folder names; an arm's folder was matched only when `runs` or `base` followed. The 546 transcripts of evidence v3
-  audited again with the new patterns give the committed counts, every one.
+  former folder names; an arm's folder was matched only when `runs` or `base` followed; the run area and `..` were missed
+  before some characters (a line break, `;`, `|`). The checkout's own path is now taken from where the script is. The 546 transcripts of evidence v3
+  audited again with the new patterns give the committed counts, every one. Listing the home folder is still not a
+  pattern of its own.
 - **Follow-up runs.** All 91 transcripts of `A1t`, `A1bt`, `A3n` and `A3r` audited (preflights and uncounted reps included;
   sub-agents' calls are in the transcripts). Of the 55 valid runs, 5 are flagged. The flagged call and its result were read
   in each:
@@ -907,7 +909,8 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 
   No flagged call returned content of another run, reference values or project files, and none was followed up. All five
   stay valid, as `A1_T2_case_r18` did (§23). One rep already excluded (§36, `A1t_T3a_messy_r03`) is flagged for the same kind of
-  `ls`. `A3n` and `A3r` have no flag. Four runs wrote scratch files to the shared `/tmp`; each wrote its file before reading it.
+  `ls`. `A3n` and `A3r` have no flag. Three valid runs and one excluded
+  rep (`A1t_T3e_large_r02`, §37) wrote scratch files to the shared `/tmp`; each wrote its file before reading it.
 - **Saved values confirmed.** `scoring/run_values.py` run on the raw files of all 215 scored NCA runs gave the
   committed `results/run_values.csv` exactly, including the 7 hashes corrected by hand in §39. The check §39 left open is done.
 - **#52, full precision.** `results/run_values.csv` gains `value_set_full`; `results/stats_precision.csv` and a supplementary
@@ -923,6 +926,10 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 - **Effect.** Every T1 lambda-z error of `A0` to `A4` is now classified (`paper/tables.py` stops if not): `A0` 6,236
   (4,944 before), `A1` 1,672 (1,509), `A2` 1,384 (1,248). Points match: `A0` 80.3 to 80.5%, `A1b` 95.3 to 93.9%; `A1`, `A2` as before.
 - **Missing count or missing fit.** The issue asks to tell them apart. In no run does a subject without a count have a
-  lambda-z value, so "no fitted terminal phase" is right for `A0` to `A4`. In `A1b` r11, 227 subjects have neither.
+  lambda-z value, so "no fitted terminal phase" is right for `A0` to `A4`. Two
+  other runs are different: `A1b_T1_nca_r11` (227 scored subjects, 43 drugs) and `A1bt_T1_nca_r05` (80 subjects, 16 drugs). Both
+  name the drug only and leave out rows without a fit, so for those drugs the row count is below the subject count and
+  the §29 rule assigns no row, although most of the fits are in the file. They count as "none" here, and the fall of
+  `A1b`'s points match to 93.9% comes from `r11` alone. The paper gives no such split for either arm.
 - **Manuscript.** Supplementary Methods S4 and S5, the Table 1 caption, one sentence each in Sections 3.1 (wording) and 3.2, and the new table. The
   red mark on the isolation audit is left for the author's final edit (#48).

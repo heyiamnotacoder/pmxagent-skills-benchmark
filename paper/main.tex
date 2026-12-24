@@ -123,7 +123,7 @@ Adding PMxAgent's \texttt{CLAUDE.md} (A1b, post hoc) lifted tool calls to \numTo
 
 \begin{table}[t]
 \centering\small
-\caption{T1 accuracy: mean percentage of subject-parameters within 1\% of PKanalix across runs. $\lambda_z$-dependent parameters are scored for subjects with PKanalix adjusted $R^2 \ge 0.80$. Overall is the mean of the seven parameters. $^*$Percentage of $\lambda_z$-scored subjects using the same terminal-phase point count as PKanalix, pooled across runs; excluded from Overall.}
+\caption{T1 accuracy: mean percentage of subject-parameters within 1\% of PKanalix across runs. $\lambda_z$-dependent parameters are scored for subjects with PKanalix adjusted $R^2 \ge 0.80$. Overall is the mean of the seven parameters. $^*$Percentage of $\lambda_z$-scored subjects using the same terminal-phase point count as PKanalix, pooled across runs; a subject whose count is missing or cannot be assigned counts as not matching. Excluded from Overall.}
 \label{tab:acc}
 \resizebox{\linewidth}{!}{\input{tables/tab_accuracy_T1_nca.tex}}
 \end{table}
@@ -143,7 +143,7 @@ Adding PMxAgent's \texttt{CLAUDE.md} (A1b, post hoc) lifted tool calls to \numTo
 \end{figure}
 
 \subsection{T1: reproducibility, effort and cost}
-Among these arms, only those running the fixed script gave one set of T1 values at six significant digits (for PMxAgent's tool see Section~\ref{sec:followup}): across \numToneAthreeN\ runs, A3 and A4 each produced \numToneAthreeDistinct\ distinct parameter-value set (SD \numToneAthreeAccSD), though output file sets still varied (\numToneAthreeDistinctFiles\ and \numToneAfourDistinctFiles\ distinct file sets) through naming and auxiliary files. Whenever the agent generated its own code, parameter values varied across runs: A0 produced \numToneAzeroDistinct, A1 \numToneAoneDistinct\ and A2 \numToneAtwoDistinct\ distinct value sets despite A2's tight accuracy spread (SD \numToneAtwoAccSD). At the full precision written to file, A3 still gave one T1 set; A0 and A2 gave a different set in every run, and A4 gave \numToneAfourDistinctFull\ (Supplementary Table~\ref{tab:precision}).
+Among these arms, only those running the fixed script gave one set of T1 values at six significant digits (for PMxAgent's tool see Section~\ref{sec:followup}): across \numToneAthreeN\ runs, A3 and A4 each produced \numToneAthreeDistinct\ distinct parameter-value set (SD \numToneAthreeAccSD), though output file sets still varied (\numToneAthreeDistinctFiles\ and \numToneAfourDistinctFiles\ distinct file sets) through naming and auxiliary files. Whenever the agent generated its own code, parameter values varied across runs: A0 produced \numToneAzeroDistinct, A1 \numToneAoneDistinct\ and A2 \numToneAtwoDistinct\ distinct value sets despite A2's tight accuracy spread (SD \numToneAtwoAccSD). At the full precision written to file, the T1 sets numbered \numToneAthreeDistinctFull\ in A3, \numToneAfourDistinctFull\ in A4, \numToneAzeroDistinctFull\ in A0, \numToneAoneDistinctFull\ in A1 and \numToneAtwoDistinctFull\ in A2 (Supplementary Table~\ref{tab:precision}).
 
 A1 and A1b used the most turns, tool calls and wall time, which amd64 container emulation may have lengthened (Table~\ref{tab:effort}, Figure~\ref{fig:cost}). A1b was the costliest arm (\$\numToneAonebCost\ vs \$\numToneAoneCost\ per run for A1), whereas A3 (\$\numToneAthreeCost) and A4 (\$\numToneAfourCost) were the cheapest and fastest.
 

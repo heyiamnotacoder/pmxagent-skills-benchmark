@@ -79,8 +79,18 @@ class OutsidePaths(unittest.TestCase):
             self.assertFalse(any(self.hits(cmd, rid).values()), cmd)
 
     def test_this_repository_is_matched_where_it_lives_now_and_where_it_was(self):
-        for path in ("projects/cptpaper/results", "projects/empty/pmxbench-audit/repo/results", ai.ROOT):
-            self.assertEqual(self.hits(f"ls /Users/u/{path.lstrip('/')}")["project_repo"], 1, path)
+        for path in ("/Users/u/projects/cptpaper/results", "/Users/u/projects/empty/pmxbench-audit/repo-dev", f"{ai.ROOT}/results"):
+            self.assertGreaterEqual(self.hits(f"ls {path}")["project_repo"], 1, path)
+
+    def test_the_run_area_itself_however_the_path_ends(self):
+        for end in ("", "/", "\nls", ";ls", "|head", "/*", " -la"):
+            self.assertEqual(self.hits(f"ls {self.AREA}{end}")["run_area"], 1, repr(end))
+
+    def test_parent_folder_forms(self):
+        for cmd in ("ls ..", "cat a\n../x/run.sh", "cd ..; ls", "ls ../x", "ls ..|head"):
+            self.assertEqual(self.hits(cmd)["parent_dir"], 1, repr(cmd))
+        for cmd in ("echo wait...", "dt[, ..cols]", "aes(y = ..count..)"):
+            self.assertEqual(self.hits(cmd)["parent_dir"], 0, cmd)
 
 
 class ClassifyFlagged(unittest.TestCase):
