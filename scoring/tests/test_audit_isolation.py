@@ -92,6 +92,28 @@ class OutsidePaths(unittest.TestCase):
         for cmd in ("echo wait...", "dt[, ..cols]", "aes(y = ..count..)"):
             self.assertEqual(self.hits(cmd)["parent_dir"], 0, cmd)
 
+    def test_every_parent_folder_step_counts_however_it_is_written(self):
+        rid = "A1t_T1_nca_r01_20261220-010237"
+        own = f"{self.AREA}/A1t/runs/{rid}"
+        for cmd in (f"ls {own}/..", f"ls {own}.home/..", "cat inputs/../../x", "cat inputs/../output/x.csv", "ls $PWD/..",
+                    "ls ~/..", "ls ~+/..", "ls {..,inputs}", "cat {../x,/dev/null}", "cat ${X:-../x}", "ls `pwd`/..",
+                    f"docker run -v ../x:/runs/{rid}", "tar -C.. x", "grep -f../x", "curl -d @../x", "curl file:../x",
+                    "open(f'{base}/../x')", "os.path.join(base, '..')"):
+            self.assertGreaterEqual(self.hits(cmd, rid)["parent_dir"], 1, cmd)
+        for cmd in ("n=3..N", "times[0..tlast]", "for i in {1..5}", "git diff a..b"):
+            self.assertEqual(self.hits(cmd, rid)["parent_dir"], 0, cmd)
+
+    def test_a_longer_folder_name_is_not_the_own_folder(self):
+        rid = "A1t_T1_nca_r01_20261220-010237"
+        own = f"{self.AREA}/A1t/runs/{rid}"
+        self.assertEqual(self.hits(f"ls {own}_copy/x", rid)["run_area"], 1)
+        for cmd in (f"ls {own}", f"ls {own}/x", f"cat {own}.home/.claude/x", f"cd {own}; ls"):
+            self.assertFalse(any(self.hits(cmd, rid).values()), cmd)
+
+    def test_every_other_spelling_of_the_run_area(self):
+        for path in ("/.", "//A2/runs", "/./A2", "/A*/runs/*", "/$ARM/runs", "/{A1,A2}", "/A2"):
+            self.assertEqual(self.hits(f"ls {self.AREA}{path}")["run_area"], 1, path)
+
 
 class ClassifyFlagged(unittest.TestCase):
     def test_uses_single_ledger_valid_rule_for_valid_vs_excluded_vs_other(self):

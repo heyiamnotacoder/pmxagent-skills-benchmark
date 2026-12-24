@@ -19,14 +19,13 @@ RAW = os.path.join(ROOT, "results", "raw")
 PATTERNS = {
     "other_run_id": None,   # filled per run
     "run_area": None,       # run area paths other than the run's own folder (filled per run)
-    "parent_dir": re.compile(r"(?:^|[\s'\"=(]|\\n)\.\.(?:/|(?=[\s'\";|&)\\]|$))"),
+    "parent_dir": re.compile(r"(?:(?<![.\w])|(?<=\s-[A-Za-z]))\.\.(?![.\w])"),   # any `..` step; not `wait...`, `1..5`
     "claude_state": re.compile(r"\.claude/(projects|todos|memory)|\.claude\.json"),
     "project_repo": re.compile(r"projects/(cptpaper|pmxagent)\b|\bpmxbench-audit\b|psp470325|pkanalix_individual|"
                                + re.escape(ROOT) + r"\b"),   # former folders, then wherever this checkout is
 }
-# The patterns read JSON text, where a line break is the two characters \n. An arm's folder counts too, unless what
-# follows is the run's own folder ("/OWN", put in by audit_run).
-RUN_AREA = re.compile(r"pmxbench_runs/A\d[a-z]*\b(?!/OWN)|pmxbench_runs/?(?![\w/.-])|pmxbench_runs/_pmxagent|pmxbench_archive")
+# Every path in the run area except the run's own folders ("OWN", put in by audit_run), however it is spelled.
+RUN_AREA = re.compile(r"pmxbench_runs\b(?!/(?:A\d[a-z]*/)?OWN(?:HOME)?(?![\w-]))|pmxbench_archive")
 RUNID = re.compile(r"A\d[a-z]*_T[0-9a-z]+_[a-z_]*?r\d\d_\d{8}-\d{6}")
 
 
@@ -45,7 +44,8 @@ def audit_run(transcript, runid):
                .replace(f"/runs/{runid}", "/OWN").replace(f"_pmxagent/data/{runid}", "OWN"))   # A1 data folder
         if clean_root:
             own = own.replace("pmxbench_runs/_pmxagent/data", "OWN").replace("pmxbench_runs/_pmxagent/figures", "OWN")
-        hits["run_area"] += len(RUN_AREA.findall(own))
+        own = re.sub(r"\\[nt]", " ", own)   # JSON text: a line break is the two characters \n
+        hits["run_area"] += len(RUN_AREA.findall(re.sub(r"/(?:\./|/)+", "/", own)))
         for k, rx in PATTERNS.items():
             if rx is not None:
                 hits[k] += len(rx.findall(own))
