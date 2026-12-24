@@ -18,7 +18,7 @@ Mean ± SD over valid runs (n). NCA tasks: the paper's metric (% of subject-para
 |---|---|---|---|---|---|---|---|---|
 | A0 | No tools | claude-sonnet-4-6 | 93.21 ± 1.13 (10) | 92.93 ± 1.60 (5) | 95.53 ± 0.52 (5) | 93.63 ± 2.64 (5) | 93.21 ± 1.05 (5) | 100.00 ± 0.00 (5) |
 | A1 | PMxAgent 1.0.0 (MCP) offered | claude-sonnet-4-6 | 98.24 ± 0.12 (10) | 98.68 ± 0.00 (5) | 96.08 ± 0.35 (5) | 98.68 ± 0.00 (5) | 98.25 ± 0.11 (5) | 93.33 ± 14.91 (5) |
-| A1b | A1 + PMxAgent's shipped CLAUDE.md | claude-sonnet-4-6 | 79.95 ± 33.67 (10) | – | – | – | – | – |
+| A1b | A1 + PMxAgent's shipped CLAUDE.md | claude-sonnet-4-6 | 96.30 ± 4.19 (10) | – | – | – | – | – |
 | A2 | Skills, knowledge only | claude-sonnet-4-6 | 98.65 ± 0.06 (10) | 98.68 ± 0.00 (5) | 97.32 ± 0.15 (5) | 98.21 ± 0.92 (5) | 98.69 ± 0.03 (5) | 100.00 ± 0.00 (5) |
 | A3 | Skills + script | claude-sonnet-4-6 | 98.64 ± 0.00 (10) | 98.68 ± 0.00 (5) | 97.43 ± 0.00 (5) | 98.68 ± 0.00 (5) | 98.64 ± 0.00 (5) | 100.00 ± 0.00 (5) |
 | A4 | Skills + script | claude-haiku-4-5-20251001 | 98.64 ± 0.00 (10) | 92.46 ± 8.51 (5) | 97.43 ± 0.00 (5) | 85.51 ± 0.00 (5) | 98.64 ± 0.00 (5) | 73.33 ± 14.91 (5) |
@@ -30,7 +30,7 @@ Distinct sets of NCA parameter values / valid runs (1/n = identical results in e
 |---|---|---|---|---|---|---|---|
 | A0 | No tools | claude-sonnet-4-6 | 4/10 | 4/5 | 2/5 | 3/5 | 2/5 |
 | A1 | PMxAgent 1.0.0 (MCP) offered | claude-sonnet-4-6 | 3/10 | 4/5 | 3/5 | 2/5 | 2/5 |
-| A1b | A1 + PMxAgent's shipped CLAUDE.md | claude-sonnet-4-6 | 5/10 | – | – | – | – |
+| A1b | A1 + PMxAgent's shipped CLAUDE.md | claude-sonnet-4-6 | 4/10 | – | – | – | – |
 | A2 | Skills, knowledge only | claude-sonnet-4-6 | 3/10 | 2/5 | 3/5 | 4/5 | 3/5 |
 | A3 | Skills + script | claude-sonnet-4-6 | 1/10 | 1/5 | 1/5 | 1/5 | 1/5 |
 | A4 | Skills + script | claude-haiku-4-5-20251001 | 1/10 | 4/5 | 1/5 | 1/5 | 1/5 |
@@ -57,11 +57,24 @@ No ground truth: completion and internal consistency of the reported summary (me
 | A2 | 10 | 10 | 100.0 ± 0.0 |
 | A3 | 10 | 10 | 100.0 ± 0.0 |
 | A4 | 10 | 10 | 68.3 ± 22.8 |
+
+### Follow-up arms (post hoc)
+Added after all results above were known (`logs/deviations.md` §32): `A1t` = A1 told to use the PMxAgent tools, with a 60-minute tool timeout; `A1bt` = A1b with that timeout; `A3n` = A3 without the BLQ convention; `A3r` = A3 again, as a drift check. Runs without a results file score 0; value sets are counted over the runs with one. Comparisons: `results/stats_followup.csv`.
+
+| Arm | Task | Accuracy | Runs without a file | Distinct value sets | Runs with an answered /NCA call | Cost (USD) |
+|---|---|---|---|---|---|---|
+| A1t | T1 | 98.34 ± 0.02 (10) | 0 | 2/10 | 8 | 0.48 |
+| A1bt | T1 | 98.03 ± 0.96 (10) | 0 | 3/10 | 8 | 0.85 |
+| A3n | T1 | 98.50 ± 0.18 (10) | 0 | 2/10 | – | 0.20 |
+| A3r | T1 | 98.64 ± 0.00 (5) | 0 | 1/5 | – | 0.20 |
+| A1t | T3a | 75.97 ± 42.93 (5) | 1 | 4/4 | 5 | 3.09 |
+| A1t | T3b | 38.75 ± 53.07 (5) | 3 | 2/2 | 4 | 4.33 |
+| A1t | T3c | 97.63 ± 2.36 (5) | 0 | 2/5 | 5 | 2.13 |
+| A1t | T3e | 78.68 ± 43.98 (5) | 1 | 1/4 | 5 | 1.69 |
 <!-- results:end -->
 
-A1: in T1 the agent never called a PMxAgent tool; it wrote its own PKNCA code. Some A1 T1 runs named subjects by drug
-only, so nothing could be matched and they score 0 (every completed run counts); post-hoc sensitivity in
-`results/stats.md`, `logs/deviations.md` §17.
+A1: in T1 the agent never called a PMxAgent tool; it wrote its own PKNCA code. Two A1 T1 runs named subjects by drug
+only; their rows are matched to subjects by order (`logs/deviations.md` §29, §33).
 
 Full report of the first T1 round (A1 at 3 runs): `results/T1_report.md`. Current numbers: `results/summary.md`,
 `results/stats.md`. Protocol deviations: `logs/deviations.md`.

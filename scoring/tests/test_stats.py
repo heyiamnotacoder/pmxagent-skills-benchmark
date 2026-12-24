@@ -2,6 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import score_nca as sn
 import stats
 
 
@@ -140,6 +141,111 @@ class SecondaryPairs(unittest.TestCase):
     def test_a1b_secondary_pairs_are_defined(self):
         self.assertIn(("A1b", "A1"), stats.SECONDARY_PAIRS)
         self.assertIn(("A3", "A1b"), stats.SECONDARY_PAIRS)
+
+
+class FollowUp(unittest.TestCase):
+    """Follow-up arms (paper/SPEC.md "Follow-up arms"; logs/deviations.md §32): own comparisons, never in the primary ones."""
+
+    def row(self, runid, arm, overall, task="T1_nca", **kw):
+        return {"runid": runid, "task": task, "arm": arm, "overall": overall, "note": "", **kw}
+
+    def test_pairs_are_the_specified_ones(self):
+        nca = {("A3", "A1t"), ("A2", "A1t"), ("A4", "A1t"), ("A1t", "A1")}
+        for task in ("T3a_messy", "T3b_blq", "T3c_units", "T3e_large"):
+            self.assertEqual(set(stats.followup_pairs(task)), nca)
+        self.assertEqual(set(stats.followup_pairs("T1_nca")),
+                         nca | {("A1bt", "A1b"), ("A1bt", "A1t"), ("A3", "A1bt"), ("A3n", "A3"), ("A3n", "A1"), ("A3n", "A2")})
+        self.assertEqual(stats.followup_pairs("T3d_oral"), [])
+
+    def test_original_rows_leave_out_every_follow_up_arm(self):
+        rows = [self.row(a, a, "98") for a in ("A0", "A1", "A1b", "A2", "A3", "A4", "A1t", "A1bt", "A3n", "A3r")]
+        self.assertEqual([r["arm"] for r in stats.original_rows(rows)], ["A0", "A1", "A1b", "A2", "A3", "A4"])
+
+    def test_every_valid_run_counts_as_assigned(self):
+        rows = [self.row("a", "A1t", "98", pmxagent_nca_calls_ok="1"), self.row("b", "A1t", "0", pmxagent_nca_calls_ok="0"),
+                self.row("c", "A1", "98"), self.row("d", "A1", "98")]
+        _, pairs = stats.followup(rows, {}, b=200, seed=1)
+        self.assertEqual([(r["comparison"], r["n_x"], r["n_y"], r["diff"]) for r in pairs], [("A1t - A1", 2, 2, -49.0)])
+
+    def test_tool_use_split_is_reported_per_arm(self):
+        rows = [self.row("a", "A1t", "98", pmxagent_nca_calls_ok="2"), self.row("b", "A1t", "96", pmxagent_nca_calls_ok="1"),
+                self.row("c", "A1t", "50", pmxagent_nca_calls_ok="0"), self.row("d", "A3n", "97"),
+                self.row("e", "A3", "98")]
+        arms, _ = stats.followup(rows, {("T1_nca", "A1t"): {"h1", "h2"}}, b=200, seed=1)
+        a1t, a3n = arms
+        self.assertEqual((a1t["arm"], a1t["n"], a1t["nca_ok_runs"], a1t["mean_nca_ok"], a1t["mean_rest"]), ("A1t", 3, 2, 97.0, 50.0))
+        self.assertEqual(a1t["distinct_value_sets"], 2)
+        self.assertEqual((a3n["arm"], a3n["nca_ok_runs"], a3n["mean_nca_ok"], a3n["mean_rest"]), ("A3n", None, None, None))   # no PMxAgent in a Skills arm
+        self.assertEqual(a3n["distinct_value_sets"], "n/a")
+
+    def test_runs_without_a_file_are_counted(self):
+        rows = [self.row("a", "A1t", "98"), {**self.row("b", "A1t", "0"), "note": stats.score_all.UNSCORABLE}]
+        self.assertEqual(stats.followup(rows, {}, b=50, seed=1)[0][0]["no_file"], 1)
+
+    def test_alternative_scores_only_where_the_rule_changes_the_score(self):
+        rows = [self.row("a", "A1t", "98.35", overall_exactid="0.0"), self.row("b", "A1t", "98.35", overall_exactid=""),
+                self.row("c", "A1t", "98.35", overall_exactid="98.35"), self.row("d", "A1b", "16.5", overall_exactid="x")]
+        self.assertEqual(stats.alternative_scores(rows, "overall_exactid"), {"a": 0.0})
+
+    def test_drift_check_needs_both_arms_and_one_shared_value_set(self):
+        t = "T1_nca"
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h"}}), "same")
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}, (t, "A3r"): {"h", "g"}}), "differs")
+        self.assertEqual(stats.drift({(t, "A3"): {"h"}}), "n/a")
+        self.assertEqual(stats.drift({}), "n/a")
+
+
+class DirectNcaAnswer(unittest.TestCase):
+    """The saved value sets of the runs scored through the ID prefix rule are PMxAgent's own answer to the direct call
+    (results/nca_direct/), whatever label the run wrote (logs/deviations.md §39)."""
+
+    def test_saved_sets_equal_the_direct_answer(self):
+        import csv, glob, json
+        root = stats.ROOT
+        with open(glob.glob(os.path.join(root, "results", "nca_direct", "T1_nca", "*", "response.body"))[0]) as f:
+            answer = json.load(f)["individual_results"]
+        names = {"Cmax": "Cmax", "Tmax": "Tmax", "auclast": "AUClast", "aucinf_obs": "AUCINF_obs", "half_life": "HL",
+                 "cl_obs": "CL", "vz_obs": "Vz"}
+        table = {(f"{r['drug']}_{r['subject_id'].rsplit('_', 1)[1]}", p): float(r[k]["value"])
+                 for r in answer for k, p in names.items() if r.get(k) and r[k]["value"] not in (None, "NA")}
+        with open(os.path.join(root, "results", "scores.csv")) as f:
+            runs = {r["runid"] for r in csv.DictReader(f) if r["note"] == stats.score_all.PREFIXED}
+        with open(os.path.join(root, "results", "run_values.csv")) as f:
+            saved = {r["value_set"] for r in csv.DictReader(f) if r["runid"] in runs}
+        self.assertEqual((len(runs), saved), (7, {stats.value_set_hash(table)}))
+
+
+class RunValuesFallback(unittest.TestCase):
+    """Without raw files or reference, per-run numbers come from results/run_values.csv (scoring/run_values.py; §39)."""
+    RV = {"value_set": "h1", "auclast_err": "3", "auclast_err_blq": "2", **dict.fromkeys(sn.BREAKDOWN_KEYS, "4")}
+
+    def test_saved_row_gives_the_same_fields_as_the_table(self):
+        import run_values
+        ref = {("s1", "NPTS"): 3.0, ("s1", "HL"): 2.0, ("s1", "AUClast"): 10.0}
+        table = {("s1", "NPTS"): 4.0, ("s1", "HL"): 5.0, ("s1", "AUClast"): 11.0}
+        saved = {k: str(v) for k, v in run_values.run_values(table, ref, {"s1"}).items()}   # as read back from the CSV
+        got = stats.saved_values(saved)
+        self.assertEqual(got["value_set"], stats.value_set_hash(table))
+        self.assertEqual(got["breakdown"], sn.terminal_point_breakdown(table, ref))
+        self.assertEqual(got["auclast"], stats.auclast_error_split(table, ref, {"s1"}))
+
+    def test_missing_or_unscorable_runs_have_no_values(self):
+        import run_values
+        self.assertIsNone(stats.saved_values(None))
+        saved = {k: str(v) for k, v in run_values.run_values(None, {("s1", "AUClast"): 1.0}, set()).items()}
+        self.assertIsNone(stats.saved_values(saved))
+
+    def test_run_without_terminal_points_has_no_breakdown(self):
+        got = stats.saved_values({**self.RV, **dict.fromkeys(sn.BREAKDOWN_KEYS, "")})
+        self.assertIsNone(got["breakdown"])
+        self.assertIsNone(stats.saved_values({**self.RV, "auclast_err": "", "auclast_err_blq": ""})["auclast"])
+
+    def test_blq_split_uses_saved_errors(self):
+        rows = [{"runid": "a", "task": "T1_nca", "arm": "A0"}, {"runid": "b", "task": "T1_nca", "arm": "A0"}]
+        got = stats.blq_split(rows, {"a": stats.saved_values(self.RV), "b": None})
+        self.assertEqual([(r["arm"], r["runs"], r["runs_err"], r["runs_all_blq"], r["err"], r["err_blq"]) for r in got],
+                         [("A0", 1, 1, 0, 3, 2)])
+
 
 
 if __name__ == "__main__":

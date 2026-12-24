@@ -61,6 +61,29 @@ class ManuscriptMacros(unittest.TestCase):
         self.assertEqual(tables.t2_inputs(rows), {"seeds": 2, "seed42": 2, "tp": "14--18"})
 
 
+class FollowUp(unittest.TestCase):
+    """Follow-up arms (logs/deviations.md §32, §39): own macros and tables, never mixed into the original ones."""
+
+    def test_tool_split_under_the_earlier_scorer(self):
+        rows = [{"overall": "98", "overall_inputorder": "16", "pmxagent_tool_calls": "0"},
+                {"overall": "98", "overall_inputorder": "", "pmxagent_tool_calls": "0"},
+                {"overall": "94", "overall_inputorder": "", "pmxagent_tool_calls": "1"}]
+        self.assertEqual(tables.tool_use_split(rows, "overall_inputorder", "Inputorder"),
+                         {"AccPmxUsedInputorder": "94.00", "AccPmxNotUsedInputorder": "57.00"})
+
+    def test_arm_macros(self):
+        arm = {"task": "T3a_messy", "arm": "A1t", "n": "5", "mean": "75.97", "sd": "42.93", "min": "0.0", "max": "98.68",
+               "distinct_value_sets": "4", "nca_ok_runs": "5", "mean_nca_ok": "75.97", "mean_rest": ""}
+        rows = [{"runid": "a", "note": tables.score_all.UNSCORABLE}, {"runid": "b", "note": ""}]
+        got = tables.followup_arm_macros(arm, rows, {"a": {"cost_usd": "2", "duration_s": "600"},
+                                                     "b": {"cost_usd": "4", "duration_s": "1200"}})
+        for want in ("{\\numTthreeaAonetAcc}{75.97}", "{\\numTthreeaAonetNoFile}{1}", "{\\numTthreeaAonetNcaOkRuns}{5}",
+                     "{\\numTthreeaAonetAccNcaOk}{75.97}", "{\\numTthreeaAonetCost}{3.00}", "{\\numTthreeaAonetWall}{15.0}",
+                     "{\\numTthreeaAonetDistinct}{4}"):
+            self.assertIn("\\newcommand" + want, got)
+        self.assertFalse(any("AccNcaRest" in m for m in got))   # no run without an answered call
+
+
 class NumbersFile(unittest.TestCase):
     def test_no_macro_is_defined_twice(self):
         import re

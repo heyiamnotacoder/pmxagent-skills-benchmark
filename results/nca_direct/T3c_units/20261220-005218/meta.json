@@ -1,0 +1,12 @@
+{
+ "task": "T3c_units",
+ "request": "POST /NCA data_file=nca_units.csv",
+ "input_sha256": "6b037ebae6c2b7899a11a13e7d1311bba660d7eb079da55a3e3293f2fe61c9b6",
+ "limit_min": 90,
+ "finished": true,
+ "http_status": 200,
+ "seconds": 64.8,
+ "response_bytes": 198740,
+ "error": "",
+ "written_by_pmxagent": []
+}

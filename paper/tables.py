@@ -4,16 +4,19 @@
 tab_accuracy_<task>.tex  per-parameter + overall accuracy, mean over runs (NCA tasks)
 tab_stats_<task>.tex     pre-specified comparisons (results/stats.csv, from scoring/stats.py)
 tab_effort_<task>.tex    cost, wall time, turns, tool calls, tool errors per run (results/runs.csv, valid runs)
+tab_followup_*.tex       follow-up arms: outcomes, comparisons, effort, comparisons under the earlier scorers (§32, §39)
 tab_infra.tex            infrastructure footprint per stack (results/infra.csv, harness/count_infra.py; issue #11)
 numbers.tex              \\num... macros; per arm also `Distinct`/`DistinctFiles` (parameter-value / output-file sets),
                          `NptsRuns`/`NptsMatch`/`LzErr`/`LzErrDiffer`/`LzErrNone`/`LzErrMatch` (terminal-point match, NCA tasks; §26),
                          `PmxRuns`/`PmxKnown` (runs with >=1 PMxAgent tool call / runs scanned; summed over the
                          NCA tasks as \\numNca<Arm>PmxRuns/PmxKnown), and, from stats.py,
                          `Unscorable`/`AccPostHoc` (post hoc, logs/deviations.md §17; only where a run was unscorable),
-                         `RowOrder` (runs scored by row-order matching, §29; only where >0), `AccFavourable` /
-                         `FavourableN` and `...Vs...FavourableDiff/CI` (post hoc upper bound, character order, §29),
+                         `RowOrder` (runs scored by row-order matching, §29; only where >0),
+                         `Acc<Rule>` / `<Rule>N` and `...Vs...<Rule>Diff/CI` with Rule = Inputorder (scorer before §33)
+                         or Exactid (before §38): the score without a later scorer amendment, where it differs (§39),
                          `AccVone` and `...Vs...Vone[Secondary]Diff/CI` (previous scorer, results/scorer_v1/, §29),
                          `Acc<Regime>`/`N<Regime>` and `...Vs...<Regime>Diff/CI` (isolation-regime sensitivity, §15);
+                         follow-up arms (§32): followup_arm_macros and `...Vs...Diff/CI`; \\numFollowup...;
                          \\numInfra<Stack><Measure> (infrastructure footprint).
 Usage: python3 paper/tables.py   (run scoring/stats.py first)
 """
@@ -28,6 +31,7 @@ import score_all     # noqa: E402  (owns the scores.csv notes)
 RES = os.path.join(ROOT, "results")
 OUT = os.path.join(ROOT, "paper", "tables")
 ARMS = ["A0", "A1", "A1b", "A2", "A3", "A4"]
+FOLLOWUP_ARMS = ["A1t", "A1bt", "A3n", "A3r"]
 PARAMS = [("Cmax", "$C_\\mathrm{max}$"), ("Tmax", "$t_\\mathrm{max}$"), ("AUClast", "AUC$_\\mathrm{last}$"),
           ("AUCINF_obs", "AUC$_{\\infty,\\mathrm{obs}}$"), ("HL", "$t_{1/2}$"), ("CL", "CL"), ("Vz", "$V_z$")]
 NCA = {"T1_nca", "T3a_messy", "T3b_blq", "T3c_units", "T3e_large"}
@@ -92,7 +96,6 @@ def main():
     distinct = {k: r["distinct_value_sets"] for k, r in arm_stats.items()}
     files = {(r["task"], r["arm"]): r["n_distinct_outputs"] for r in read("summary.csv")}
     ph_arms = {(r["task"], r["arm"]): r for r in read("stats_posthoc_arms.csv")}
-    fav_arms = {(r["task"], r["arm"]): r for r in read("stats_charorder_arms.csv")}
 
     nums = []
     for task, by_arm in sorted(scores.items()):
@@ -115,11 +118,10 @@ def main():
                 vals["DrugOnly"] = str(sum(str(r.get("drug_only_file")) == "True" for r in rs))
             if a in ("A1", "A1b"):
                 vals.update(tool_use_split(rs))
+                if any(f(r.get("overall_inputorder")) not in (None, f(r["overall"])) for r in rs):
+                    vals.update(tool_use_split(rs, "overall_inputorder", "Inputorder"))
             if row_order_runs(rs):
                 vals["RowOrder"] = str(row_order_runs(rs))
-            fav = fav_arms.get((task, a))   # post hoc upper bound, character order (stats.py, §29)
-            if fav:
-                vals["AccFavourable"], vals["FavourableN"] = f"{float(fav['mean']):.2f}", fav["n_replaced"]
             ph = ph_arms.get((task, a))   # only tasks where some run was unscorable (stats.py, post hoc)
             if ph:
                 vals["Unscorable"] = ph["n_dropped"]
@@ -187,8 +189,7 @@ def main():
         nums += pair_macros(r["task"], r["comparison"], "Secondary", r)
     for r in read("stats_posthoc.csv"):   # post hoc (logs/deviations.md §17): \\numToneAtwoVsAonePostHocDiff
         nums += pair_macros(r["task"], r["comparison"], "PostHoc", r)
-    for r in read("stats_charorder.csv"):   # post hoc upper bound (§29): \\numToneAtwoVsAonebFavourableDiff
-        nums += pair_macros(r["task"], r["comparison"], "Favourable", r)
+    nums += followup(scores, runs)
     nums += snapshot_macros(read(os.path.join("scorer_v1", "stats_arms.csv")),
                             read(os.path.join("scorer_v1", "stats.csv")), "Vone")
     nums += snapshot_macros([], read(os.path.join("scorer_v1", "stats_secondary.csv")), "VoneSecondary")
@@ -199,7 +200,7 @@ def main():
     for r in read("stats_sensitivity.csv"):   # \\numToneAtwoVsAoneIsolatedDiff
         nums += pair_macros(r["task"], r["comparison"], r["regime"].title(), r)
     for task, by_arm in sorted(scores.items()):   # run dates (§30): \\numToneFirstDate, \\numToneLastDate
-        first, last = run_dates([r["runid"] for rs in by_arm.values() for r in rs])
+        first, last = run_dates([r["runid"] for a in ARMS for r in by_arm.get(a, [])])
         t = macro(task, "", "")
         nums += [f"\\newcommand{{{t}FirstDate}}{{{first}}}", f"\\newcommand{{{t}LastDate}}{{{last}}}"]
     nums.append(f"\\newcommand{{\\numComparisons}}{{{len(stats) + len(sec_stats)}}}")
@@ -222,20 +223,94 @@ def main():
     write("numbers.tex", nums)
 
 
+def followup_arm_macros(r, rows, runs):
+    """Macros of one stats_followup_arms.csv row: N, Acc, AccSD, AccMin, AccMax, Distinct, NoFile (runs that left no
+    scorable file), NcaOkRuns (runs with an answered /NCA call), AccNcaOk, AccNcaRest, Cost, Wall, Failed."""
+    rr = [runs[x["runid"]] for x in rows if x["runid"] in runs]
+    vals = {"N": r["n"], "Acc": r["mean"], "AccSD": r["sd"], "AccMin": r["min"], "AccMax": r["max"],
+            "Distinct": r["distinct_value_sets"], "NoFile": str(sum(x.get("note") == score_all.UNSCORABLE for x in rows)),
+            "NcaOkRuns": r["nca_ok_runs"], "AccNcaOk": r["mean_nca_ok"], "AccNcaRest": r["mean_rest"],
+            "Cost": st.mean(f(x["cost_usd"]) for x in rr), "Wall": f"{st.mean(f(x['duration_s']) / 60 for x in rr):.1f}"}
+    return [f"\\newcommand{{{macro(r['task'], r['arm'], k)}}}{{{f'{float(v):.2f}' if k.startswith(('Acc', 'Cost')) else v}}}"
+            for k, v in vals.items() if v != ""]
+
+
+def stats_rows(rows, lead):
+    """Table body of comparison rows: `lead(r)` = the leading cells."""
+    out = []
+    for r in rows:
+        p = float(r["p_perm"])
+        out.append(" & ".join([*lead(r), r["comparison"].replace("-", "$-$"), sg(float(r["diff"])),
+                               f"{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))}", "$<$0.0001" if p < 1e-4 else f"{p:.4f}",
+                               "yes" if r["equivalent_1pp"] == "True" else "no"]) + " \\\\")
+    return out
+
+
+def followup(scores, runs):
+    """Tables and macros of the follow-up arms and of the scores without the later scorer amendments."""
+    arms, pairs = read("stats_followup_arms.csv"), read("stats_followup.csv")
+    alt, alt_arms = read("stats_followup_scorer.csv"), read("stats_followup_scorer_arms.csv")
+    nums = []
+    out = ["\\begin{tabular}{l l r r r r r r r r}", "\\toprule",
+           "Task & Arm & $n$ & Overall & Range & No file & Value sets & Answered \\texttt{/NCA} & Cost (USD) & Wall (min) \\\\",
+           "\\midrule"]
+    eff = ["\\begin{tabular}{l l r r r r r}", "\\toprule",
+           "Task & Arm & Cost/run (USD) & Wall time (min) & Turns & Tool calls & Tool errors \\\\", "\\midrule"]
+    for r in arms:
+        rows = scores[r["task"]][r["arm"]]
+        nums += followup_arm_macros(r, rows, runs)
+        rr = [runs[x["runid"]] for x in rows if x["runid"] in runs]
+        t = r["task"].split("_")[0]
+        no_file = sum(x.get("note") == score_all.UNSCORABLE for x in rows)
+        wall = [f(x["duration_s"]) / 60 for x in rr]
+        cost = [f(x["cost_usd"]) for x in rr]
+        out.append(f"{t} & {r['arm']} & {r['n']} & {float(r['mean']):.2f} & {float(r['min']):.2f}--{float(r['max']):.2f} & "
+                   f"{no_file} & {r['distinct_value_sets']} & {r['nca_ok_runs'] or '--'} & {st.mean(cost):.2f} & "
+                   f"{st.mean(wall):.1f} \\\\")
+        eff.append(f"{t} & {r['arm']} & {msd(cost, 3)} & {msd(wall, 1)} & " +
+                   " & ".join(msd([f(x[k]) for x in rr], 1) for k in ("num_turns", "tool_calls", "tool_errors")) + " \\\\")
+    end = ["\\bottomrule", "\\end{tabular}"]
+    write("tab_followup_arms.tex", out + end)
+    write("tab_followup_effort.tex", eff + end)
+    head = "Comparison & Difference (pp) & 95\\% CI & $p$ (perm.) & Within $\\pm$1 pp \\\\"
+    write("tab_followup_stats.tex", ["\\begin{tabular}{l l r c r c}", "\\toprule", "Task & " + head, "\\midrule"] +
+          stats_rows(pairs, lambda r: [r["task"].split("_")[0]]) + end)
+    rule = {"inputorder": "input order only", "exactid": "no ID prefix"}
+    write("tab_followup_scorer.tex", ["\\begin{tabular}{l l r c r c}", "\\toprule", "Scorer & " + head, "\\midrule"] +
+          stats_rows(alt, lambda r: [rule[r["rule"]]]) + end)
+    for r in pairs:
+        nums += pair_macros(r["task"], r["comparison"], "", r)
+    for r in alt:
+        nums += pair_macros(r["task"], r["comparison"], r["rule"].title(), r)
+    for r in alt_arms:
+        k, w = macro(r["task"], r["arm"], ""), r["rule"].title()
+        nums += [f"\\newcommand{{{k}Acc{w}}}{{{float(r['mean']):.2f}}}", f"\\newcommand{{{k}{w}N}}{{{r['n_replaced']}}}"]
+    ids = [x["runid"] for by_arm in scores.values() for a in FOLLOWUP_ARMS for x in by_arm.get(a, [])]
+    if ids:
+        first, last = run_dates(ids)
+        no_file = sum(x.get("note") == score_all.UNSCORABLE for t in NCA - {"T1_nca"} for x in scores[t].get("A1t", []))
+        nums += [f"\\newcommand{{\\numFollowup{k}}}{{{v}}}" for k, v in
+                 (("Runs", len(ids)), ("Comparisons", len(pairs)), ("FirstDate", first), ("LastDate", last),
+                  ("TthreeNoFile", no_file), ("TthreeRuns", sum(len(scores[t].get("A1t", [])) for t in NCA - {"T1_nca"})))]
+    return nums
+
+
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
 
 
-def tool_use_split(rows):
-    """Mean overall accuracy of runs with and without a PMxAgent tool call (runs without a count are left out; §30)."""
+def tool_use_split(rows, column="overall", suffix=""):
+    """Mean overall accuracy of runs with and without a PMxAgent tool call (runs without a count are left out; §30).
+    With another score `column`, its value is used where a run has one (the earlier scorer, §39)."""
+    rows = [{**r, "overall": r[column] if f(r.get(column)) is not None else r.get("overall")} for r in rows]
     scored = [r for r in rows if f(r.get("overall")) is not None and f(r.get("pmxagent_tool_calls")) is not None]
     used = [f(r["overall"]) for r in scored if f(r["pmxagent_tool_calls"]) > 0]
     not_used = [f(r["overall"]) for r in scored if f(r["pmxagent_tool_calls"]) == 0]
     out = {}
     if used:
-        out["AccPmxUsed"] = f"{st.mean(used):.2f}"
+        out["AccPmxUsed" + suffix] = f"{st.mean(used):.2f}"
     if not_used:
-        out["AccPmxNotUsed"] = f"{st.mean(not_used):.2f}"
+        out["AccPmxNotUsed" + suffix] = f"{st.mean(not_used):.2f}"
     return out
 
 
