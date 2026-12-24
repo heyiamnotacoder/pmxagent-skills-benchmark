@@ -86,6 +86,62 @@ def pair_macros(task, comparison, suffix, r):
             f"\\newcommand{{{k}CI}}{{{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))}}}"]
 
 
+def verdict(r):
+    """Last cell of a comparison row. Every run of both arms scoring the same gives a zero-width interval, which cannot
+    show that rarer outcomes are absent: "observed tie" or "fixed difference", not "yes"/"no" (issue #54)."""
+    if abs(f(r["ci_hi"]) - f(r["ci_lo"])) < 1e-9:
+        return "observed tie" if abs(f(r["diff"])) < 1e-9 else "fixed difference"
+    return "yes" if r["equivalent_1pp"] == "True" else "no"
+
+
+def margin_counts(rows, half=0.5):
+    """(comparisons within +/-1 point, those also within +/-`half`), ties left out."""
+    met = [(f(r["ci_lo"]), f(r["ci_hi"])) for r in rows
+           if r["equivalent_1pp"] == "True" and abs(f(r["ci_hi"]) - f(r["ci_lo"])) >= 1e-9]
+    return len(met), sum(-half < lo and hi < half for lo, hi in met)
+
+
+def lz_errors_all(rows, n_subjects):
+    """Lambda-z-dependent values outside 1% over all runs, from the per-parameter scores and the number of subjects
+    scored for them. Includes runs that reported no recognised terminal-point count (issue #55)."""
+    return sum(round((100 - f(r[p + "_pct"])) / 100 * n_subjects) for r in rows for p in ("AUCINF_obs", "HL", "CL", "Vz"))
+
+
+def same_as_modal(sets, other):
+    """How many of one arm's runs (value-set hashes, "" = none) give the most common value set of another arm."""
+    modal = Counter(x for x in other if x).most_common(1)
+    return sum(x == modal[0][0] for x in sets) if modal else 0
+
+
+def supporting_macros(scores, stats):
+    """Counts behind single statements of the text: lambda-z errors of all runs, shared value sets, the half-point
+    margin, protocol exclusions."""
+    saved = read("run_values.csv")
+    vs = defaultdict(list)
+    for r in saved:
+        vs[r["task"], r["arm"]].append((r["value_set"], r["runid"]))
+    sets = lambda arm: [h for h, _ in vs["T1_nca", arm]]
+    n_lz = max((int(r["subjects"]) for r in saved if r["task"] == "T1_nca" and r["subjects"]), default=0)
+    out = {}
+    for a in ARMS:
+        rows = scores["T1_nca"].get(a, [])
+        counted = sum(int(r[k] or 0) for r in saved if r["task"] == "T1_nca" and r["arm"] == a
+                      for k in ("lz_match_err", "lz_differ_err", "lz_none_err"))
+        total = lz_errors_all(rows, n_lz)
+        out[macro("T1_nca", a, "LzErrAll")] = tex_int(total)
+        out[macro("T1_nca", a, "LzErrUncounted")] = tex_int(total - counted)
+    ok = {r["runid"] for r in scores["T1_nca"].get("A1t", []) if (f(r.get("pmxagent_nca_calls_ok")) or 0) >= 1}
+    out[macro("T1_nca", "A1t", "NcaOkDistinct")] = len({h for h, rid in vs["T1_nca", "A1t"] if rid in ok})
+    out[macro("T1_nca", "A3n", "SameAsAthree")] = same_as_modal(sets("A3n"), sets("A3"))
+    out[macro("T1_nca", "A3n", "SameAsAone")] = same_as_modal(sets("A3n"), sets("A1"))
+    out["\\numMarginMet"], out["\\numHalfMarginMet"] = margin_counts([r for r in stats if r["task"] in NCA])
+    excluded = {r["runid"] for r in read("exclusions.csv")}
+    status = {r["runid"]: r["status"] for r in read("runs.csv")}
+    out["\\numExcluded"] = len(excluded)
+    out["\\numExcludedCompleted"] = sum(status.get(x) == "ok" for x in excluded)
+    return [f"\\newcommand{{{k}}}{{{v}}}" for k, v in out.items()]
+
+
 def main():
     scores = defaultdict(lambda: defaultdict(list))
     for r in csv.DictReader(open(os.path.join(RES, "scores.csv"))):
@@ -167,7 +223,7 @@ def main():
                 ps = "$<$0.0001" if p < 1e-4 else f"{p:.4f}"
                 L.append(f"{r['comparison'].replace('-', '$-$')} & {r['n_x']} vs {r['n_y']} & {sg(float(r['diff']))} & "
                          f"{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))} & {ps} & "
-                         f"{'yes' if r['equivalent_1pp'] == 'True' else 'no'} \\\\")
+                         f"{verdict(r)} \\\\")
             L += ["\\bottomrule", "\\end{tabular}"]
             write(f"tab_stats_{task}.tex", L)
             for r in rows:
@@ -182,7 +238,7 @@ def main():
             ps = "$<$0.0001" if p < 1e-4 else f"{p:.4f}"
             L.append(f"{r['comparison'].replace('-', '$-$')} & {r['n_x']} vs {r['n_y']} & {sg(float(r['diff']))} & "
                      f"{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))} & {ps} & "
-                     f"{'yes' if r['equivalent_1pp'] == 'True' else 'no'} \\\\")
+                     f"{verdict(r)} \\\\")
         L += ["\\bottomrule", "\\end{tabular}"]
         write(f"tab_stats_secondary_{task}.tex", L)
     for r in sec_stats:   # secondary arm A1b (§21): \\numToneAonebVsAoneSecondaryDiff
@@ -190,6 +246,7 @@ def main():
     for r in read("stats_posthoc.csv"):   # post hoc (logs/deviations.md §17): \\numToneAtwoVsAonePostHocDiff
         nums += pair_macros(r["task"], r["comparison"], "PostHoc", r)
     nums += followup(scores, runs)
+    nums += supporting_macros(scores, stats)
     nums += snapshot_macros(read(os.path.join("scorer_v1", "stats_arms.csv")),
                             read(os.path.join("scorer_v1", "stats.csv")), "Vone")
     nums += snapshot_macros([], read(os.path.join("scorer_v1", "stats_secondary.csv")), "VoneSecondary")
@@ -242,7 +299,7 @@ def stats_rows(rows, lead):
         p = float(r["p_perm"])
         out.append(" & ".join([*lead(r), r["comparison"].replace("-", "$-$"), sg(float(r["diff"])),
                                f"{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))}", "$<$0.0001" if p < 1e-4 else f"{p:.4f}",
-                               "yes" if r["equivalent_1pp"] == "True" else "no"]) + " \\\\")
+                               verdict(r)]) + " \\\\")
     return out
 
 
@@ -460,13 +517,13 @@ def t3_accuracy(scores, distinct):
     L = ["\\begin{tabular}{l " + "r r " * len(T3) + "}", "\\toprule",
          " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{SHORT[t]}}}" for t in T3) + " \\\\",
          " ".join(f"\\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(T3))),
-         "Arm" + " & Acc. & Sets" * len(T3) + " \\\\", "\\midrule"]
+         "Arm" + " & Acc. (SD) & Sets" * len(T3) + " \\\\", "\\midrule"]
     for a in arms:
         cells = []
         for t in T3:
             ov = [f(r["overall"]) for r in scores[t][a] if f(r.get("overall")) is not None]
             d = distinct.get((t, a), "n/a")
-            cells += [f"{st.mean(ov):.2f}" if ov else "--", "--" if d == "n/a" else d]
+            cells += [f"{st.mean(ov):.2f} ({st.stdev(ov):.2f})" if len(ov) > 1 else "--", "--" if d == "n/a" else d]
         L.append(f"{a} & " + " & ".join(cells) + " \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     write("tab_accuracy_T3.tex", L)
@@ -474,8 +531,8 @@ def t3_accuracy(scores, distinct):
 
 def t3_stats(stats):
     """tab_stats_T3.tex: the pre-specified comparisons for every T3 task in one table (T3d exploratory)."""
-    L = ["\\begin{tabular}{l l r c c}", "\\toprule",
-         "Task & Comparison & Difference (pp) & 95\\% CI & Within $\\pm$1 pp \\\\", "\\midrule"]
+    L = ["\\begin{tabular}{l l r c r c}", "\\toprule",
+         "Task & Comparison & Difference (pp) & 95\\% CI & $p$ (perm.) & Within $\\pm$1 pp \\\\", "\\midrule"]
     for i, t in enumerate(T3):
         if i:
             L.append("\\addlinespace")
@@ -483,7 +540,8 @@ def t3_stats(stats):
             L.append(f"{SHORT[t]}{'$^\\ddagger$' if t == 'T3d_oral' else ''} & "
                      f"{r['comparison'].replace('-', '$-$')} & {sg(float(r['diff']))} & "
                      f"{sg(float(r['ci_lo']))} to {sg(float(r['ci_hi']))} & "
-                     f"{'yes' if r['equivalent_1pp'] == 'True' else 'no'} \\\\")
+                     f"{'$<$0.0001' if float(r['p_perm']) < 1e-4 else format(float(r['p_perm']), '.4f')} & "
+                     f"{verdict(r)} \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     write("tab_stats_T3.tex", L)
 
