@@ -933,3 +933,11 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
   `A1b`'s points match to 93.9% comes from `r11` alone. The paper gives no such split for either arm.
 - **Manuscript.** Supplementary Methods S4 and S5, the Table 1 caption, one sentence each in Sections 3.1 (wording) and 3.2, and the new table. The
   red mark on the isolation audit is left for the author's final edit (#48).
+
+### §42 Isolation audit made stricter; no count changes (2026-12-24, post hoc)
+- An automated security review of §41 found path forms the audit still missed: `..` after a folder name (`<own folder>/..`,
+  `inputs/../../x`, `$PWD/..`) and other spellings of the run area (`//A2`, `/./A2`, `/A*/runs`).
+- **Now** (`scoring/audit_isolation.py`, tests first) every path in the run area counts unless it is the run's own folder, and
+  every path that climbs out of the folder it starts in counts as `parent_dir`.
+- All 637 transcripts audited again: every count equals the committed one, so `results/isolation_audit.csv` and the
+  conclusions of §41 stand. A path assembled in code from separate pieces can still go unseen.

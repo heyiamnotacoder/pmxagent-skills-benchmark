@@ -92,6 +92,19 @@ class OutsidePaths(unittest.TestCase):
         for cmd in ("echo wait...", "dt[, ..cols]", "aes(y = ..count..)"):
             self.assertEqual(self.hits(cmd)["parent_dir"], 0, cmd)
 
+    def test_leaving_the_own_folder_through_dots(self):
+        rid = "A1t_T1_nca_r01_20261220-010237"
+        own = f"{self.AREA}/A1t/runs/{rid}"
+        for cmd in (f"ls {own}/..", f"ls {own}/../other", "cat inputs/../../x", f"cat {own}/inputs/../../x", "ls ./..",
+                    "ls $PWD/..", "ls ${PWD}/../x", "ls `pwd`/..", "open(f'{base}/../x')"):
+            self.assertEqual(self.hits(cmd, rid)["parent_dir"], 1, cmd)
+        for cmd in (f"cat {own}/inputs/../output/x.csv", "cat inputs/../output/x.csv"):   # stays inside
+            self.assertFalse(any(self.hits(cmd, rid).values()), cmd)
+
+    def test_every_other_spelling_of_the_run_area(self):
+        for path in ("/.", "//A2/runs", "/./A2", "/A*/runs/*", "/$ARM/runs", "/{A1,A2}", "/A2"):
+            self.assertEqual(self.hits(f"ls {self.AREA}{path}")["run_area"], 1, path)
+
 
 class ClassifyFlagged(unittest.TestCase):
     def test_uses_single_ledger_valid_rule_for_valid_vs_excluded_vs_other(self):
