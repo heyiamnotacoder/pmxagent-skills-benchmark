@@ -39,7 +39,7 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAfourVsAthreeDiff` | +0.00 | results/stats.csv |
 | `\numToneAthreeN` | 10 | results/scores.csv → stats_arms.csv |
 | `\numToneAthreeNptsMatch` | 95.3 | results/stats_arms.csv |
-| `\numToneAzeroNptsMatch` | 80.3 | results/stats_arms.csv |
+| `\numToneAzeroNptsMatch` | 80.5 | results/stats_arms.csv |
 | `\numToneAthreeLzErr` | 1{,}420 | results/stats_arms.csv |
 | `\numToneAthreeLzErrDiffer` | 1{,}340 | results/stats_arms.csv |
 | `\numToneAthreeLzErrNone` | 80 | results/stats_arms.csv |
@@ -47,15 +47,15 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAfourLzErrDiffer` | 1{,}340 | results/stats_arms.csv |
 | `\numToneAfourLzErrNone` | 80 | results/stats_arms.csv |
 | `\numToneAfourLzErrMatch` | 0 | results/stats_arms.csv |
-| `\numToneAtwoLzErrDiffer` | 1{,}224 | results/stats_arms.csv |
+| `\numToneAtwoLzErrDiffer` | 1{,}360 | results/stats_arms.csv |
 | `\numToneAtwoLzErrNone` | 0 | results/stats_arms.csv |
 | `\numToneAtwoLzErrMatch` | 24 | results/stats_arms.csv |
-| `\numToneAoneLzErrDiffer` | 1{,}206 | results/stats_arms.csv |
-| `\numToneAoneLzErrNone` | 72 | results/stats_arms.csv |
-| `\numToneAoneLzErrMatch` | 231 | results/stats_arms.csv |
-| `\numToneAzeroLzErrDiffer` | 3{,}960 | results/stats_arms.csv |
+| `\numToneAoneLzErrDiffer` | 1{,}340 | results/stats_arms.csv |
+| `\numToneAoneLzErrNone` | 80 | results/stats_arms.csv |
+| `\numToneAoneLzErrMatch` | 252 | results/stats_arms.csv |
+| `\numToneAzeroLzErrDiffer` | 4{,}892 | results/stats_arms.csv |
 | `\numToneAzeroLzErrNone` | 0 | results/stats_arms.csv |
-| `\numToneAzeroLzErrMatch` | 984 | results/stats_arms.csv |
+| `\numToneAzeroLzErrMatch` | 1{,}344 | results/stats_arms.csv |
 | `\numToneAonebAccSD` | 4.19 | results/scores.csv → stats_arms.csv |
 | `\numToneAonebPmxRuns` | 5 | results/scores.csv (pmxagent_tool_calls) |
 | `\numToneAonebPmxKnown` | 10 | results/scores.csv (pmxagent_tool_calls) |
@@ -218,11 +218,7 @@ Every result number in `main.tex` is a macro from `paper/tables/numbers.tex` (ge
 | `\numToneAtwoLzErrAll` | 1{,}384 | results/ via paper/tables.py |
 | `\numToneAthreeLzErrAll` | 1{,}420 | results/ via paper/tables.py |
 | `\numToneAfourLzErrAll` | 1{,}420 | results/ via paper/tables.py |
-| `\numToneAzeroLzErrUncounted` | 1{,}292 | results/ via paper/tables.py |
-| `\numToneAoneLzErrUncounted` | 163 | results/ via paper/tables.py |
-| `\numToneAtwoLzErrUncounted` | 136 | results/ via paper/tables.py |
-| `\numToneAthreeLzErrUncounted` | 0 | results/ via paper/tables.py |
-| `\numToneAfourLzErrUncounted` | 0 | results/ via paper/tables.py |
+| `\numToneAfourDistinctFull` | 2 | results/stats_precision.csv |
 
 Macros used: 217. Undefined: none.
 

@@ -128,8 +128,9 @@ def supporting_macros(scores, stats):
         counted = sum(int(r[k] or 0) for r in saved if r["task"] == "T1_nca" and r["arm"] == a
                       for k in ("lz_match_err", "lz_differ_err", "lz_none_err"))
         total = lz_errors_all(rows, n_lz)
+        if total != counted:   # the text says every error is classified (Supplementary Methods S5)
+            sys.exit(f"T1 {a}: {total - counted} lambda-z errors in runs without a recognised terminal-point count")
         out[macro("T1_nca", a, "LzErrAll")] = tex_int(total)
-        out[macro("T1_nca", a, "LzErrUncounted")] = tex_int(total - counted)
     ok = {r["runid"] for r in scores["T1_nca"].get("A1t", []) if (f(r.get("pmxagent_nca_calls_ok")) or 0) >= 1}
     out[macro("T1_nca", "A1t", "NcaOkDistinct")] = len({h for h, rid in vs["T1_nca", "A1t"] if rid in ok})
     out[macro("T1_nca", "A3n", "SameAsAthree")] = same_as_modal(sets("A3n"), sets("A3"))
@@ -275,6 +276,9 @@ def main():
     nums += t2_parser_macros()
     t3_accuracy(scores, distinct)
     t3_stats(stats)
+    prec = read("stats_precision.csv")
+    write("tab_precision.tex", precision_table(prec))
+    nums += [f"\\newcommand{{{macro(r['task'], r['arm'], 'DistinctFull')}}}{{{r['distinct_full']}}}" for r in prec]
     cost_by_task(scores, runs)
     nums += infra_table()
     write("numbers.tex", nums)
@@ -544,6 +548,19 @@ def t3_stats(stats):
                      f"{verdict(r)} \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     write("tab_stats_T3.tex", L)
+
+
+def precision_table(rows):
+    """Lines of tab_precision.tex from stats_precision.csv: distinct results per arm and task, "stated precision / as
+    written"; every arm with a row (issue #52)."""
+    cells = {(r["arm"], r["task"]): f"{r['distinct']} / {r['distinct_full']}" for r in rows}
+    tasks = ["T1_nca"] + [t for t in T3 if t in NCA] + ["T2_case"]
+    L = ["\\begin{tabular}{l " + "r " * len(tasks) + "}", "\\toprule",
+         "Arm & T1 & " + " & ".join(SHORT[t] + (" EC$_{50}$" if t == "T2_case" else "") for t in tasks[1:]) + " \\\\",
+         "\\midrule"]
+    L += [f"{a} & " + " & ".join(cells.get((a, t), "--") for t in tasks) + " \\\\"
+          for a in ARMS + FOLLOWUP_ARMS if any((a, t) in cells for t in tasks)]
+    return L + ["\\bottomrule", "\\end{tabular}"]
 
 
 def cost_by_task(scores, runs):

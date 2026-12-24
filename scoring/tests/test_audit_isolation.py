@@ -50,6 +50,38 @@ class SharedPmxFolder(unittest.TestCase):
             hits = ai.audit_run(transcript(d, sib_cmd), rid)
             self.assertEqual((hits["other_run_id"], hits["run_area"]), (1, 1))
 
+    def test_two_letter_arm_suffix_is_matched_like_a1(self):
+        rid = "A1bt_T1_nca_r01_20261220-023129"
+        other = "A1bt_T1_nca_r02_20261220-024113"
+        with tempfile.TemporaryDirectory() as d:
+            json.dump({"emptied_before_start": True}, open(os.path.join(d, "pmx_root.json"), "w"))
+            own_cmd = f"ls /Users/Shared/pmxbench_runs/A1bt/runs/{rid}/inputs/ && ls {PMX}/data/{rid}/"
+            self.assertFalse(any(ai.audit_run(transcript(d, own_cmd), rid).values()))
+            sib_cmd = f"ls /Users/Shared/pmxbench_runs/A1bt/runs/{other}/"
+            hits = ai.audit_run(transcript(d, sib_cmd), rid)
+            self.assertEqual((hits["other_run_id"], hits["run_area"]), (1, 1))
+
+
+class OutsidePaths(unittest.TestCase):
+    AREA = "/Users/Shared/pmxbench_runs"
+
+    def hits(self, command, rid="A1t_T1_nca_r01_20261220-010237"):
+        with tempfile.TemporaryDirectory() as d:
+            return ai.audit_run(transcript(d, command), rid)
+
+    def test_an_arm_folder_itself_is_outside_the_run(self):
+        for cmd in (f"find {self.AREA}/A1bt -name x", f"ls {self.AREA}/A1t/", f"ls {self.AREA}/A3/runs"):
+            self.assertEqual(self.hits(cmd)["run_area"], 1, cmd)
+
+    def test_own_folder_and_home_are_not(self):
+        rid = "A1t_T1_nca_r01_20261220-010237"
+        for cmd in (f"ls {self.AREA}/A1t/runs/{rid}", f"cat {self.AREA}/A1t/runs/{rid}.home/.claude/projects/p/x.txt"):
+            self.assertFalse(any(self.hits(cmd, rid).values()), cmd)
+
+    def test_this_repository_is_matched_where_it_lives_now_and_where_it_was(self):
+        for path in ("projects/cptpaper/results", "projects/empty/pmxbench-audit/repo/results", ai.ROOT):
+            self.assertEqual(self.hits(f"ls /Users/u/{path.lstrip('/')}")["project_repo"], 1, path)
+
 
 class ClassifyFlagged(unittest.TestCase):
     def test_uses_single_ledger_valid_rule_for_valid_vs_excluded_vs_other(self):

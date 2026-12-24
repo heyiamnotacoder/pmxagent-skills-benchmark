@@ -195,6 +195,23 @@ class FollowUp(unittest.TestCase):
         self.assertEqual(stats.drift({}), "n/a")
 
 
+class Precision(unittest.TestCase):
+    """Distinct sets at the stated precision and at the full precision written to the file (issue #52)."""
+
+    def test_full_precision_hash_separates_values_equal_at_six_digits(self):
+        a, b = {("s1", "Cmax"): 1.2345671}, {("s1", "Cmax"): 1.2345672}
+        self.assertEqual(stats.value_set_hash(a), stats.value_set_hash(b))
+        self.assertNotEqual(stats.value_set_hash(a, stats.FULL_DIGITS), stats.value_set_hash(b, stats.FULL_DIGITS))
+
+    def test_counts_per_arm_for_nca_and_ec50(self):
+        rows = [{"runid": x, "task": "T1_nca", "arm": "A4"} for x in "abc"]
+        rows += [{"runid": e, "task": "T2_case", "arm": "A3", "ec50": e} for e in ("2127.285", "2127.2849", "9.36", "")]
+        values = {"a": {"value_set": "h", "value_set_full": "f1"}, "b": {"value_set": "h", "value_set_full": "f2"}, "c": None}
+        self.assertEqual(stats.precision(rows, values), [
+            {"task": "T1_nca", "arm": "A4", "runs": 2, "digits": 6, "distinct": 1, "distinct_full": 2},
+            {"task": "T2_case", "arm": "A3", "runs": 3, "digits": 3, "distinct": 2, "distinct_full": 3}])
+
+
 class DirectNcaAnswer(unittest.TestCase):
     """The saved value sets of the runs scored through the ID prefix rule are PMxAgent's own answer to the direct call
     (results/nca_direct/), whatever label the run wrote (logs/deviations.md §39)."""
@@ -217,7 +234,7 @@ class DirectNcaAnswer(unittest.TestCase):
 
 class RunValuesFallback(unittest.TestCase):
     """Without raw files or reference, per-run numbers come from results/run_values.csv (scoring/run_values.py; §39)."""
-    RV = {"value_set": "h1", "auclast_err": "3", "auclast_err_blq": "2", **dict.fromkeys(sn.BREAKDOWN_KEYS, "4")}
+    RV = {"value_set": "h1", "value_set_full": "f1", "auclast_err": "3", "auclast_err_blq": "2", **dict.fromkeys(sn.BREAKDOWN_KEYS, "4")}
 
     def test_saved_row_gives_the_same_fields_as_the_table(self):
         import run_values
@@ -228,6 +245,7 @@ class RunValuesFallback(unittest.TestCase):
         self.assertEqual(got["value_set"], stats.value_set_hash(table))
         self.assertEqual(got["breakdown"], sn.terminal_point_breakdown(table, ref))
         self.assertEqual(got["auclast"], stats.auclast_error_split(table, ref, {"s1"}))
+        self.assertEqual(got["value_set_full"], stats.value_set_hash(table, stats.FULL_DIGITS))
 
     def test_missing_or_unscorable_runs_have_no_values(self):
         import run_values

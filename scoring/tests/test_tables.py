@@ -125,5 +125,17 @@ class NumbersFile(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)), [n for n in set(names) if names.count(n) > 1])
 
 
+class PrecisionTable(unittest.TestCase):
+    """Distinct sets at the stated and at full precision, side by side (issue #52)."""
+
+    def test_cells(self):
+        rows = [{"task": "T1_nca", "arm": "A4", "distinct": "1", "distinct_full": "2"},
+                {"task": "T2_case", "arm": "A3", "distinct": "2", "distinct_full": "5"}]
+        body = tables.precision_table(rows)
+        self.assertIn("A4 & 1 / 2 & -- & -- & -- & -- & -- \\\\", body)
+        self.assertIn("A3 & -- & -- & -- & -- & -- & 2 / 5 \\\\", body)
+        self.assertFalse(any(line.startswith("A0 ") for line in body))
+
+
 if __name__ == "__main__":
     unittest.main()

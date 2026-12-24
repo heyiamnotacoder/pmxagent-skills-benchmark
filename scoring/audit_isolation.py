@@ -21,10 +21,11 @@ PATTERNS = {
     "run_area": None,       # run area paths other than the run's own folder (filled per run)
     "parent_dir": re.compile(r"(^|[\s'\"=(])\.\./|cd \.\.(\s|$|;|&)"),
     "claude_state": re.compile(r"\.claude/(projects|todos|memory)|\.claude\.json"),
-    "project_repo": re.compile(r"projects/(cptpaper|pmxagent)\b|psp470325|pkanalix_individual"),
+    "project_repo": re.compile(r"projects/(cptpaper|pmxagent)\b|\bpmxbench-audit\b|psp470325|pkanalix_individual"),
 }
-RUN_AREA = re.compile(r"pmxbench_runs/A\d[a-z]?/(runs|base)|pmxbench_runs/?[\"'\s]|pmxbench_runs/_pmxagent|pmxbench_archive")
-RUNID = re.compile(r"A\d[a-z]?_T[0-9a-z]+_[a-z_]*?r\d\d_\d{8}-\d{6}")
+# An arm's folder counts too, unless what follows is the run's own folder ("/OWN", put in by audit_run).
+RUN_AREA = re.compile(r"pmxbench_runs/A\d[a-z]*\b(?!/OWN)|pmxbench_runs/?[\"'\s]|pmxbench_runs/_pmxagent|pmxbench_archive")
+RUNID = re.compile(r"A\d[a-z]*_T[0-9a-z]+_[a-z_]*?r\d\d_\d{8}-\d{6}")
 
 
 def tool_inputs(path):
