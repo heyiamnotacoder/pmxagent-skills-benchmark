@@ -57,6 +57,12 @@ def plain_files(folder):
     return sorted(f"{folder}/{f}" for f in os.listdir(d) if not f.startswith(".") and os.path.isfile(os.path.join(d, f)))
 
 
+def all_files(folder):
+    """Every file under `folder`, relative to the repo, sorted; without the files Finder leaves."""
+    return sorted(os.path.relpath(os.path.join(dp, f), ROOT)
+                  for dp, _, fs in os.walk(folder) for f in fs if f != ".DS_Store")
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT).stdout.strip()
 
@@ -64,17 +70,15 @@ def run(cmd):
 def bundle_files():
     """Every file of the bundle, relative to the repo, each once: results/raw/ and results/nca_direct/ (all of them,
     sorted), then the plain files of results/ and results/scorer_v1/, EXTRA, and the plain files of logs/."""
-    files = [p for d in ("raw", "nca_direct")
-             for p in sorted(os.path.relpath(os.path.join(dp, f), ROOT)
-                             for dp, _, fs in os.walk(os.path.join(RES, d)) for f in fs)]
+    files = all_files(os.path.join(RES, "raw")) + all_files(os.path.join(RES, "nca_direct"))
     plain = plain_files("results") + plain_files("results/scorer_v1") + EXTRA + plain_files("logs")
     return files + [p for p in dict.fromkeys(plain) if os.path.exists(os.path.join(ROOT, p)) and p not in files]
 
 
-def missing_raw(manifest, files):
-    """Raw-run files listed in the previous version's `manifest` (text) that are not in `files`."""
-    old = [line.split("  ", 1)[1] for line in manifest.splitlines()]
-    return sorted({p for p in old if p.startswith("results/raw/")} - set(files))
+def lost(old, new):
+    """Files of the previous version's manifest (text) that the new one lacks, or raw-run files whose hash changed."""
+    old, new = ({p: h for h, p in (line.split("  ", 1) for line in m.splitlines())} for m in (old, new))
+    return sorted(p for p, h in old.items() if p not in new or (p.startswith("results/raw/") and new[p] != h))
 
 
 def main():
@@ -82,12 +86,12 @@ def main():
     commit, dirty = run(["git", "rev-parse", "HEAD"]), bool(run(["git", "status", "--porcelain", "--untracked-files=no"]))
     os.makedirs(EV, exist_ok=True); os.makedirs(OUTDIR, exist_ok=True)
     files, manifest = bundle_files(), os.path.join(EV, "MANIFEST.sha256")
-    if os.path.exists(manifest) and (gone := missing_raw(open(manifest).read(), files)):
-        sys.exit(f"{len(gone)} raw files of the previous version are not on this machine (first: {gone[0]}); "
+    hashes = "".join(f"{sha(os.path.join(ROOT, p))}  {p}\n" for p in files)
+    if os.path.exists(manifest) and (gone := lost(open(manifest).read(), hashes)):
+        sys.exit(f"{len(gone)} files of the previous version are missing or changed (first: {gone[0]}); "
                  "restore them from its archive on Zenodo")
     with open(manifest, "w") as m:
-        for p in files:
-            m.write(f"{sha(os.path.join(ROOT, p))}  {p}\n")
+        m.write(hashes)
     rows = list(csv.DictReader(open(ledger.LEDGER, newline="")))
     excluded = ledger.exclusions()
     counts = Counter((r["arm"], r["task"], r["status"]) for r in rows if r["rep"] != "0")

@@ -65,10 +65,17 @@ class BundleFiles(unittest.TestCase):
         for t in ("T1_nca", "T3b_blq", "T3c_units", "T3e_large"):
             self.assertEqual(sum(f.startswith(f"results/nca_direct/{t}/") for f in files), 2, t)
 
-    def test_raw_files_of_the_previous_version_must_not_go_missing(self):
-        old = "aa  results/raw/A0/x/transcript.jsonl\nbb  results/raw/A1/y/a file.csv\ncc  results/scores.csv\n"
-        self.assertEqual(me.missing_raw(old, ["results/raw/A0/x/transcript.jsonl"]), ["results/raw/A1/y/a file.csv"])
-        self.assertEqual(me.missing_raw(old, ["results/raw/A0/x/transcript.jsonl", "results/raw/A1/y/a file.csv"]), [])
+    def test_the_previous_version_must_survive(self):   # every path kept; raw files also unchanged
+        old = "aa  results/raw/A1/y/a file.csv\nbb  logs/matrix.log\ncc  results/scores.csv\n"
+        self.assertEqual(me.lost(old, old.replace("cc", "dd")), [])   # a results file may be rewritten
+        self.assertEqual(me.lost(old, "aa  results/raw/A1/y/a file.csv\ncc  results/scores.csv\n"), ["logs/matrix.log"])
+        self.assertEqual(me.lost(old, old.replace("aa", "ee")), ["results/raw/A1/y/a file.csv"])
+
+    def test_no_finder_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            for f in (".DS_Store", ".gitkeep", "x.csv"):
+                open(os.path.join(d, f), "w").close()
+            self.assertEqual([os.path.basename(p) for p in me.all_files(d)], [".gitkeep", "x.csv"])
 
     def test_each_file_once(self):
         files = me.bundle_files()
