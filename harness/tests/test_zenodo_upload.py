@@ -84,11 +84,13 @@ class NewVersion(unittest.TestCase):
 
 
 class DraftedVersion(unittest.TestCase):
-    """The metadata --new-version sends: version 3 (re-scored after the review, deviations §29-§31)."""
-    def test_is_version_3_and_its_description_says_so(self):
-        self.assertEqual(zu.THIS_VERSION["version"], "3")
-        self.assertIn("Version 3", zu.THIS_VERSION["description"])
-        self.assertNotIn("Version 2 adds", zu.THIS_VERSION["description"])
+    """The metadata --new-version sends: version 4 (follow-up arms, deviations §32-§42)."""
+    def test_is_version_4_and_its_description_says_so(self):
+        self.assertEqual(zu.THIS_VERSION["version"], "4")
+        self.assertIn("Version 4 adds", zu.THIS_VERSION["description"])
+        self.assertNotIn("Version 3 holds", zu.THIS_VERSION["description"])
+        for arm in ("A1t", "A1bt", "A3n", "A3r"):
+            self.assertIn(f"<b>{arm}</b>", zu.THIS_VERSION["description"])
 
 
 class FakePublished:
