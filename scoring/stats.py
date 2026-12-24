@@ -19,6 +19,8 @@ Post-hoc upper bound (decided 2026-11-24 after the peer review; logs/deviations.
 drug-only rows in input order is also scored in character order of subject number (1, 10, 2, ...) and the higher
 score kept -> results/stats_charorder{,_arms}.csv. It uses the reference to pick the order, so never the primary rule.
 Distinct value sets: hashed on the seven scored parameters only, empty cells left out (Methods 2.5; §29).
+Sensitivity, post hoc (logs/deviations.md §41): distinct value sets and EC50 values at the precision the runs wrote,
+beside the stated six and three significant digits, for every arm -> results/stats_precision.csv.
 Descriptive, post hoc (logs/deviations.md §30): where each T1 arm's AUClast errors fall relative to subjects with a
 BLQ record after Tmax -> results/stats_blq.csv.
 Per-arm rows of the sensitivity analyses: results/stats_{sensitivity,posthoc,charorder}_arms.csv (read by paper/tables.py).
@@ -79,10 +81,15 @@ def perm_p(x, y, rng, n_mc=100_000):
     return (hits + 1) / (n_mc + 1), "MC"
 
 
-def value_set_hash(d):
+NCA_DIGITS, EC50_DIGITS = 6, 3   # significant digits at which value sets and EC50 values are compared (Methods 2.5)
+FULL_DIGITS = 17   # tells any two different numbers read from a file apart
+
+
+def value_set_hash(d, digits=NCA_DIGITS):
     """Hash of a scored individual table as Methods 2.5 defines it: (subject, parameter, value at 6 significant
-    digits) for the seven scored parameters, empty cells left out, sorted (peer review S3; logs/deviations.md §29)."""
-    items = sorted((s, k, f"{v:.6g}") for (s, k), v in d.items() if k in sn.PARAMS and not math.isnan(v))
+    digits) for the seven scored parameters, empty cells left out, sorted (peer review S3; logs/deviations.md §29).
+    `digits=FULL_DIGITS`: at the precision the run wrote (sensitivity, issue #52)."""
+    items = sorted((s, k, f"{v:.{digits}g}") for (s, k), v in d.items() if k in sn.PARAMS and not math.isnan(v))
     return hashlib.sha256(repr(items).encode()).hexdigest()
 
 
@@ -327,7 +334,7 @@ def saved_values(saved):
         return None
     b = {k: int(saved[k]) for k in sn.BREAKDOWN_KEYS} if saved["subjects"] else None
     auc = (int(saved["auclast_err"]), int(saved["auclast_err_blq"])) if saved["auclast_err"] else None
-    return {"value_set": saved["value_set"], "breakdown": b, "auclast": auc}
+    return {"value_set": saved["value_set"], "value_set_full": saved["value_set_full"], "breakdown": b, "auclast": auc}
 
 
 def raw_values(row, blq):
@@ -337,8 +344,24 @@ def raw_values(row, blq):
                                row.get("subject_order")) if ref is not None else None)
     if not d:
         return None
-    return {"value_set": value_set_hash(d), "breakdown": sn.terminal_point_breakdown(d, ref),
+    return {"value_set": value_set_hash(d), "value_set_full": value_set_hash(d, FULL_DIGITS), "breakdown": sn.terminal_point_breakdown(d, ref),
             "auclast": auclast_error_split(d, ref, blq) if row["task"] == "T1_nca" else None}
+
+
+def precision(rows, values):
+    """Per task and arm (every arm): how many distinct results its runs gave at the stated precision and at the
+    precision the runs wrote. NCA tasks: value sets, over runs with a scorable file (`values`: {runid: raw_values or
+    saved_values}); T2: EC50 as reported. Sensitivity, post hoc (issue #52; logs/deviations.md §41)."""
+    stated, full = defaultdict(list), defaultdict(list)
+    for r in rows:
+        k, v = (r["task"], r["arm"]), values.get(r["runid"])
+        if v:
+            stated[k].append(v["value_set"]); full[k].append(v["value_set_full"])
+        elif r["task"] == "T2_case" and r.get("ec50"):
+            e = float(r["ec50"])
+            stated[k].append(f"{e:.{EC50_DIGITS}g}"); full[k].append(e)
+    return [{"task": t, "arm": a, "runs": len(stated[t, a]), "digits": EC50_DIGITS if t == "T2_case" else NCA_DIGITS,
+             "distinct": len(set(stated[t, a])), "distinct_full": len(set(full[t, a]))} for t, a in sorted(stated)]
 
 
 def t1_blq_subjects():
@@ -458,6 +481,7 @@ def main():
     write_csv("stats_blq.csv", blq_split(rows, values), ["task", "arm"])
     write_csv("stats_charorder.csv", co_pair, ["task", "comparison"])
     write_csv("stats_charorder_arms.csv", co_arm, ["task", "arm", "n", "n_replaced", "mean", "sd"])
+    write_csv("stats_precision.csv", precision(all_rows, values), ["task", "arm"])
     write_csv("stats_followup.csv", fu_pair, ["task", "comparison"])
     write_csv("stats_followup_arms.csv", fu_arm, ["task", "arm"])
     write_csv("stats_followup_scorer.csv", fu_alt, ["rule", "task", "comparison"])

@@ -212,6 +212,13 @@ class CanonicalNames(unittest.TestCase):
             self.assertEqual(c(n), "Vz", n)
         self.assertEqual(c("No.Points.Lambda.z"), "NPTS")
 
+    def test_terminal_point_count_names_checked_in_the_agents_code(self):
+        for n in ("N_points", "N_term", "N_term_pts", "No_points", "N_Lambda_z_pts", "No_pts_lambda_z", "NTermPoints",
+                  "N_terminal_pts", "N_terminal_points", "Lambda_z_N", "NCA_points", "N_lambda", "n_points_lz"):
+            self.assertEqual(score_all.sn.canonical(n), "NPTS", n)
+        for n in ("Lambda_z", "n_obs", "N_subjects", "n_timepoints", "N"):   # not a count of terminal points
+            self.assertIsNone(score_all.sn.canonical(n), n)
+
     def test_no_two_names_collide_after_normalising(self):
         normed = [score_all.sn._norm(n) for names in score_all.sn.NAMES.values() for n in names]
         self.assertEqual(len(normed), len(set(normed)))

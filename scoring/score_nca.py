@@ -33,7 +33,11 @@ NAMES = {
     "CL": ["cl_obs", "clf_obs", "cl", "clf", "clo", "clfo"],
     "Vz": ["vz_obs", "vzf_obs", "vz", "vzf", "vzo", "vzfo"],
     "R2ADJ": ["adj_r_squared", "rsq_adjusted", "r2adj", "lamzr2a", "adj_r2"],
-    "NPTS": ["lambda_z_n_points", "no_points_lambda_z", "lamznpt", "n_lambda_z", "n_terminal"],
+    # After `n_terminal`: agents' own names for the count, each checked in the code that wrote it (§41, issue #55). Used
+    # only for the descriptive terminal-point split, never for accuracy.
+    "NPTS": ["lambda_z_n_points", "no_points_lambda_z", "lamznpt", "n_lambda_z", "n_terminal",
+             "n_points", "no_points", "n_term", "n_term_pts", "n_term_points", "n_terminal_pts", "n_terminal_points",
+             "n_lambda", "n_lambda_z_pts", "no_pts_lambda_z", "lambda_z_n", "n_points_lz", "nca_points"],
 }
 ALL_SUBJ = ["Cmax", "Tmax", "AUClast"]
 LZ_DEP = ["AUCINF_obs", "HL", "CL", "Vz"]

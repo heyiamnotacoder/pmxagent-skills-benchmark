@@ -3,7 +3,8 @@
 statistics of a run can be computed where neither is present (both are git-ignored). One row per scored NCA run in
 results/scores.csv whose raw folder is on this machine; rows of other runs are kept (runstore.merge_rows).
 
-`value_set`: stats.value_set_hash of the scored table (empty when nothing was scorable). `auclast_err` /
+`value_set`: stats.value_set_hash of the scored table (empty when nothing was scorable); `value_set_full`: the same at
+the precision the run wrote. `auclast_err` /
 `auclast_err_blq` (T1 only): stats.auclast_error_split. Other columns: score_nca.terminal_point_breakdown (empty when the
 run reported no terminal-point count). No reference value is written.   Usage: python3 scoring/run_values.py
 """
@@ -18,7 +19,8 @@ import stats
 
 def run_values(table, ref, blq=None):
     """The run_values.csv fields of one scored table (None or {} = nothing scorable)."""
-    out = {"value_set": stats.value_set_hash(table) if table else ""}
+    out = {"value_set": stats.value_set_hash(table) if table else "",
+           "value_set_full": stats.value_set_hash(table, stats.FULL_DIGITS) if table else ""}
     if blq is not None:
         out["auclast_err"], out["auclast_err_blq"] = stats.auclast_error_split(table or {}, ref, blq)
     b = sn.terminal_point_breakdown(table, ref) if table else None
