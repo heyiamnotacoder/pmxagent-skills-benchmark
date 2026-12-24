@@ -12,7 +12,8 @@ Usage: zenodo_upload.py --new-version RECORD_ID [--sandbox]
                                          files and DOI are unchanged; the edit stays unpublished until --publish ID
        zenodo_upload.py --publish ID [--sandbox]
                                       -> publishes that deposition (irreversible)
-Records: v1 (T1) 23019418, v2 (T1-T3) 24478971; concept 10.5281/zenodo.23019417. v3 = re-scored v2 (deviations §31).
+Records: v1 (T1) 23019418, v2 (T1-T3) 24478971; concept 10.5281/zenodo.23019417. v3 (re-scored v2, deviations §31) 25101584;
+v4 = v3 + follow-up arms (§32-§42).
 Stdlib only.
 """
 import datetime, functools, hashlib, json, os, sys, urllib.request
@@ -22,24 +23,36 @@ EV = os.path.join(ROOT, "results", "evidence")
 USER_AGENT = "pmxbench-zenodo-upload/1.0"
 
 # Metadata of the version --new-version drafts; everything else is inherited from the previous version.
-# Version 2 (T1-T3, doi:10.5281/zenodo.24478971) is in git history; version 3 re-scores it (deviations §29-§31).
+# Version 2 (T1-T3, doi:10.5281/zenodo.24478971) is in git history; version 3 re-scores it (deviations §29-§31);
+# version 4 adds the follow-up arms (§32-§42).
 THIS_VERSION = {
     "title": "Evidence archive: Agent Skills vs PMxAgent on pharmacometrics agent tasks (NCA, simulation case study, "
              "NCA stress tests)",
-    "version": "3",
+    "version": "4",
     "description": (
         "<p>Raw evidence for the preprint <i>Do agentic pharmacometrics tools need server infrastructure? A controlled "
         "benchmark of an MCP platform versus Agent Skills for noncompartmental analysis and PK workflows</i>, which "
         "compares PMxAgent (Bloomingdale &amp; Khot, CPT Pharmacometrics Syst Pharmacol 2026;15(10):e70325) with "
         "Claude Code and Agent Skills.</p>"
-        "<p>Version 3 holds the same runs as version 2: the Task 1 NCA runs, the simulation case study (T2), the NCA "
+        "<p>Version 1 holds the Task 1 (T1) NCA runs. Versions 2 and 3 add the simulation case study (T2), the NCA "
         "stress tasks (T3a messy workbook, T3b explicit BLQ, T3c units, T3d oral one-compartment, T3e large) and the "
-        "secondary arm A1b. It re-scores them with the scorer revised after the pre-submission review (deviations "
-        "&#167;29: results files that name the drug without the subject are matched to subjects by row order; "
-        "parameter names are matched by rule), adds the descriptive post hoc outputs of &#167;30, and keeps the "
-        "previous scorer's statistics in <code>results/scorer_v1/</code>. Transcripts and run outputs are unchanged. "
+        "secondary arm A1b. "
+        "Version 4 adds follow-up arms that were specified after all those results were known (post hoc, deviations "
+        "&#167;32): <b>A1t</b> (PMxAgent, with the agent told to use its tools and a 60-minute tool timeout), "
+        "<b>A1bt</b> (A1b with that timeout), <b>A3n</b> (Skills without the rule for samples below the limit of "
+        "quantification) and <b>A3r</b> (Skills again, as a drift check). It also adds the agent-free check of PMxAgent's "
+        "NCA endpoint (<code>results/nca_direct/</code>), the isolation audit of the follow-up runs, and per-run saved "
+        "values with counts at full precision (&#167;39, &#167;41). Two scorer rules are new: drug-only files whose rows are "
+        "in character order of subject number (&#167;33), and subject IDs that repeat the drug name (&#167;38). Of the "
+        "earlier runs they change the accuracy of two, <code>A1b_T1_nca_r04</code> and <code>A1b_T1_nca_r10</code> (each "
+        "16.5% to 98.3%), and with them the A1b results (&#167;39). More column names "
+        "of the terminal-point count are read (&#167;41), "
+        "which changes only the descriptive point-match and coverage columns of some runs. "
+        "Transcripts and run outputs of the earlier runs are "
+        "unchanged.</p><p>"
         "The archive holds every benchmark run, including runs cut off by usage limits and runs excluded for "
-        "a protocol reason. Each run has the full Claude Code transcript (stream-JSON), the prompt, stderr, the output "
+        "a protocol reason, and also preflight and harness-test runs, which are never scored. Each "
+        "scored run has the full Claude Code transcript (stream-JSON), the prompt, stderr, the output "
         "files and their SHA-256. The archive also contains the run ledger, the exclusion list, per-run scores, "
         "summaries and statistics, the isolation audit, the protocol deviation log, scorer calibration and pinned "
         "versions. <code>MANIFEST.sha256</code> lists the hash of every file, and <code>provenance.json</code> gives the "

@@ -60,6 +60,23 @@ class BundleFiles(unittest.TestCase):
         for f in ("stats.csv", "stats_arms.csv", "stats_secondary.csv", "README.md"):
             self.assertIn(f"results/scorer_v1/{f}", files)
 
+    def test_agent_free_nca_check_is_in_the_bundle(self):   # deviations §34: one request and answer per task
+        files = me.bundle_files()
+        for t in ("T1_nca", "T3b_blq", "T3c_units", "T3e_large"):
+            self.assertEqual(sum(f.startswith(f"results/nca_direct/{t}/") for f in files), 2, t)
+
+    def test_the_previous_version_must_survive(self):   # every path kept; raw files also unchanged
+        old = "aa  results/raw/A1/y/a file.csv\nbb  logs/matrix.log\ncc  results/scores.csv\n"
+        self.assertEqual(me.lost(old, old.replace("cc", "dd")), [])   # a results file may be rewritten
+        self.assertEqual(me.lost(old, "aa  results/raw/A1/y/a file.csv\ncc  results/scores.csv\n"), ["logs/matrix.log"])
+        self.assertEqual(me.lost(old, old.replace("aa", "ee")), ["results/raw/A1/y/a file.csv"])
+
+    def test_no_finder_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            for f in (".DS_Store", ".gitkeep", "x.csv"):
+                open(os.path.join(d, f), "w").close()
+            self.assertEqual([os.path.basename(p) for p in me.all_files(d)], [".gitkeep", "x.csv"])
+
     def test_each_file_once(self):
         files = me.bundle_files()
         self.assertEqual(len(files), len(set(files)))
