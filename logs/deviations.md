@@ -943,3 +943,21 @@ Decided with the user before any T2 score was computed and before A1 T1 runs 4�
 - All 637 transcripts audited again: every count equals the committed one, so `results/isolation_audit.csv` and the
   conclusions of §41 stand. Searched separately, their 6,923 tool calls hold nine `..`, all number ranges such as `3..N`.
   A path assembled in code from separate pieces can still go unseen.
+
+### §43 Evidence bundle v4: follow-up arms published on Zenodo (2026-12-25; completes slice S20)
+- **What.** Version 4 of the Zenodo record (concept doi:10.5281/zenodo.23019417): the runs of version 3 plus the follow-up
+  arms (§32), under the current scorer (§33, §38), with the direct `/NCA` check (§34), the isolation audit of the follow-up
+  runs (§41, §42) and the saved run values (§39, §41).
+- **Archive.** 5,972 files. No file of version 3 is missing and all its raw run files are unchanged; 13 of its files under
+  `results/` and `logs/` differ (ledger, exclusions, scores, audit, statistics, summaries, this log). Built on 2026-12-24
+  at commit `ad4bc3c`, so its copy of this log ends at §42. Archive SHA-256 in `results/evidence/provenance.json`.
+- **Upload.** The attempts of 2026-12-24 were cut off by sleep of the Mac or stopped for a slow connection, and left the
+  draft without the archive. It was uploaded on 2026-12-25 into the same draft, with the metadata of
+  `harness/zenodo_upload.py` `THIS_VERSION` set after it. The MD5 checksums of the three files on the published record
+  match the local files.
+- **Credentials.** The 5,972 bundle files were searched before the upload for the exact Zenodo and subscription-pool
+  tokens and for key and token patterns: no credential found.
+- **Published (2026-12-25)** at the author's request (`harness/zenodo_upload.py --publish 25591327`):
+  doi:10.5281/zenodo.25591327. `README.md`, `paper/main.tex` (Data availability; its red mark on version 4 is removed), the
+  `zenodo_evidence` entry in `paper/references.bib`, `CLAUDE.md` and `docs/PLAN.md` now cite version 4. Versions 1 to 3 stay
+  as they are.

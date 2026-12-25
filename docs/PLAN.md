@@ -79,5 +79,6 @@ A skill that bundles a validated script should match PMxAgent on accuracy and re
 - [x] Paper: figures and tables rebuilt from final results; T2 and T3 Methods and Results drafted (2026-11-23)
 - [x] **Evidence v2 on Zenodo (2026-11-24, S12 #14):** T1–T3, every run; version doi:10.5281/zenodo.24478971, concept (all versions) doi:10.5281/zenodo.23019417; isolation audit and per-task Claude Code in `logs/deviations.md` §28
 - [x] **Evidence v3 on Zenodo (2026-12-12):** the v2 runs re-scored after the pre-submission review (§29, §30); version doi:10.5281/zenodo.25101584 (`logs/deviations.md` §31)
+- [x] **Evidence v4 on Zenodo (2026-12-25):** v3 plus the follow-up arms (§32), current scorer (§33, §38); version doi:10.5281/zenodo.25591327 (`logs/deviations.md` §43)
 - [ ] **Paper finish (open):** S8–S14 in `paper/SPEC.md` "Slices" (#10–#16): reproducibility terminal-point match, infrastructure table, Fig 1, reference check, evidence bundle + Zenodo new version, co-author sign-off, bioRxiv PDF
 - Note: a first A0 probe accidentally ran the full T1 task (harness bug, fixed); it was quarantined in `results/raw/A0/_preflight/`, marked in the ledger, and is excluded.

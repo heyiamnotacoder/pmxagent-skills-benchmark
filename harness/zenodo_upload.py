@@ -13,7 +13,7 @@ Usage: zenodo_upload.py --new-version RECORD_ID [--sandbox]
        zenodo_upload.py --publish ID [--sandbox]
                                       -> publishes that deposition (irreversible)
 Records: v1 (T1) 23019418, v2 (T1-T3) 24478971; concept 10.5281/zenodo.23019417. v3 (re-scored v2, deviations §31) 25101584;
-v4 = v3 + follow-up arms (§32-§42).
+v4 = v3 + follow-up arms (§32-§42) 25591327.
 Stdlib only.
 """
 import datetime, functools, hashlib, json, os, sys, urllib.request

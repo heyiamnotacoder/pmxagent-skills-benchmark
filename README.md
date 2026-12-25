@@ -90,8 +90,9 @@ Full report of the first T1 round (A1 at 3 runs): `results/T1_report.md`. Curren
 
 ## Evidence
 Raw agent transcripts, output files and logs for every run (including failed runs) are archived on Zenodo.
-Version 3 (T1–T3, re-scored after the pre-submission review): **https://doi.org/10.5281/zenodo.25101584**. All versions
-(always resolves to the latest): **https://doi.org/10.5281/zenodo.23019417**. Version 2 (T1–T3, first scorer) remains at
+Version 4 (T1–T3 and the post hoc follow-up arms): **https://doi.org/10.5281/zenodo.25591327**. All versions (always
+resolves to the latest): **https://doi.org/10.5281/zenodo.23019417**. Earlier versions remain available: version 3 (T1–T3,
+re-scored after the pre-submission review) at https://doi.org/10.5281/zenodo.25101584, version 2 (T1–T3, first scorer) at
 https://doi.org/10.5281/zenodo.24478971 and version 1 (T1 only) at https://doi.org/10.5281/zenodo.23019418.
 `results/evidence/MANIFEST.sha256` lists the SHA-256 of every archived file, and `results/evidence/provenance.json` holds
 the archive's own hash, the Claude Code version of the scored runs per task, model IDs and container digests.
