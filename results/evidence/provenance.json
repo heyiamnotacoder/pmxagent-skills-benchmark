@@ -1,6 +1,6 @@
 {
- "created": "2026-12-12T00:19:08+05:30",
- "git_commit": "e98458af87dc555c58f899ca1393f8dc22293600",
+ "created": "2026-12-24T12:11:46+05:30",
+ "git_commit": "ad4bc3c285087ba417fe06968bd7c001f834c39b",
  "git_dirty": false,
  "claude_code_versions_all_ledger_rows": [
   "2.1.283",
@@ -12,7 +12,7 @@
    "scored_versions": [
     "2.1.283"
    ],
-   "n_scored": 60,
+   "n_scored": 95,
    "single_version_on_pin": true
   },
   "T2_case": {
@@ -28,7 +28,7 @@
    "scored_versions": [
     "2.1.310"
    ],
-   "n_scored": 25,
+   "n_scored": 30,
    "single_version_on_pin": true
   },
   "T3b_blq": {
@@ -36,7 +36,7 @@
    "scored_versions": [
     "2.1.310"
    ],
-   "n_scored": 25,
+   "n_scored": 30,
    "single_version_on_pin": true
   },
   "T3c_units": {
@@ -44,7 +44,7 @@
    "scored_versions": [
     "2.1.310"
    ],
-   "n_scored": 25,
+   "n_scored": 30,
    "single_version_on_pin": true
   },
   "T3d_oral": {
@@ -60,7 +60,7 @@
    "scored_versions": [
     "2.1.310"
    ],
-   "n_scored": 25,
+   "n_scored": 30,
    "single_version_on_pin": true
   }
  },
@@ -74,10 +74,22 @@
   "A1b": [
    "claude-sonnet-4-6"
   ],
+  "A1bt": [
+   "claude-sonnet-4-6"
+  ],
+  "A1t": [
+   "claude-sonnet-4-6"
+  ],
   "A2": [
    "claude-sonnet-4-6"
   ],
   "A3": [
+   "claude-sonnet-4-6"
+  ],
+  "A3n": [
+   "claude-sonnet-4-6"
+  ],
+  "A3r": [
    "claude-sonnet-4-6"
   ],
   "A4": [
@@ -130,6 +142,15 @@
   "A1|T3e_large|ok": 5,
   "A1b|T1_nca|failed_ratelimit_midrun": 1,
   "A1b|T1_nca|ok": 10,
+  "A1bt|T1_nca|ok": 10,
+  "A1t|T1_nca|ok": 10,
+  "A1t|T3a_messy|exit1": 4,
+  "A1t|T3a_messy|ok": 5,
+  "A1t|T3b_blq|exit1": 1,
+  "A1t|T3b_blq|ok": 4,
+  "A1t|T3c_units|ok": 5,
+  "A1t|T3e_large|exit1": 3,
+  "A1t|T3e_large|ok": 5,
   "A2|T1_nca|failed_ratelimit": 6,
   "A2|T1_nca|failed_ratelimit_midrun": 1,
   "A2|T1_nca|ok": 10,
@@ -165,6 +186,8 @@
   "A3|T3e_large|failed_ratelimit": 5,
   "A3|T3e_large|failed_ratelimit_midrun": 1,
   "A3|T3e_large|ok": 5,
+  "A3n|T1_nca|ok": 10,
+  "A3r|T1_nca|ok": 5,
   "A4|T1_nca|failed_ratelimit_midrun": 1,
   "A4|T1_nca|ok": 10,
   "A4|T2_case|failed_ratelimit": 10,
@@ -197,6 +220,12 @@
   "A1|T3d_oral": 5,
   "A1|T3e_large": 5,
   "A1b|T1_nca": 10,
+  "A1bt|T1_nca": 10,
+  "A1t|T1_nca": 10,
+  "A1t|T3a_messy": 5,
+  "A1t|T3b_blq": 5,
+  "A1t|T3c_units": 5,
+  "A1t|T3e_large": 5,
   "A2|T1_nca": 10,
   "A2|T2_case": 10,
   "A2|T3a_messy": 5,
@@ -211,6 +240,8 @@
   "A3|T3c_units": 5,
   "A3|T3d_oral": 5,
   "A3|T3e_large": 5,
+  "A3n|T1_nca": 10,
+  "A3r|T1_nca": 5,
   "A4|T1_nca": 10,
   "A4|T2_case": 10,
   "A4|T3a_messy": 5,
@@ -219,10 +250,10 @@
   "A4|T3d_oral": 5,
   "A4|T3e_large": 5
  },
- "n_files_in_manifest": 4269,
+ "n_files_in_manifest": 5972,
  "archive": {
-  "file": "pmxbench_evidence_20261212-001908.tar.gz",
-  "sha256": "f5fbf1f7ff6558486e70338a0aa25b60da6797470fa62c248788cdddec53aa22",
-  "bytes": 106173954
+  "file": "pmxbench_evidence_20261224-121146.tar.gz",
+  "sha256": "51a514d3a3713be3976d5b437f4f9dffa0219f03ae3851f0a030c553cb916097",
+  "bytes": 154070816
  }
 }
